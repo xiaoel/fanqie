@@ -9,6 +9,9 @@ import {
   Unlock,
   Monitor,
   Minimize2,
+  Maximize2,
+  Pin,
+  Cat,
   Plus,
   Compass,
   TicketCheck,
@@ -34,6 +37,15 @@ import {
 } from '../data/stations';
 import { resolveSkinMeta } from '../data/skins';
 import { audioEngine } from '../utils/audioEngine';
+import {
+  enterMiniCompanionWindow,
+  getWindowAlwaysOnTop,
+  isDesktopRuntime,
+  restoreFullDeskWindow,
+  setWindowAlwaysOnTop,
+  startWindowDrag,
+  WindowDimensions,
+} from '../utils/desktopWindow';
 import { TicketTimePopover } from '../components/TicketTimePopover';
 
 interface StorybookDeskStageProps {
@@ -118,6 +130,17 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
   const [showTicketSheet, setShowTicketSheet] = useState(false);
   const [showQuickSound, setShowQuickSound] = useState(false);
 
+  // Desktop Mini Companion Window & Always-on-Top state
+  const [isMiniMode, setIsMiniMode] = useState(false);
+  const [isPinned, setIsPinned] = useState(false);
+  const [webPinHint, setWebPinHint] = useState<string | null>(null);
+  const [isCompactViewport, setIsCompactViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 420 && window.innerHeight <= 320 : false
+  );
+  const savedSizeRef = useRef<WindowDimensions | null>(null);
+  const wasPinnedBeforeMiniRef = useRef<boolean>(false);
+  const webPinHintTimerRef = useRef<number | null>(null);
+
   // Calico cat speech bubble & away buffer
   const [catBubble, setCatBubble] = useState<{ text: string; spicyAlert?: boolean } | null>(null);
   const [awayBanner, setAwayBanner] = useState<{ type: 'grace' | 'over30'; awaySec: number } | null>(null);
@@ -151,7 +174,24 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
       if (catBubbleTimerRef.current !== null) window.clearTimeout(catBubbleTimerRef.current);
       if (awayBannerTimerRef.current !== null) window.clearTimeout(awayBannerTimerRef.current);
       if (lockShakeTimerRef.current !== null) window.clearTimeout(lockShakeTimerRef.current);
+      if (webPinHintTimerRef.current !== null) window.clearTimeout(webPinHintTimerRef.current);
       audioEngine.stop();
+    };
+  }, []);
+
+  // Sync initial Tauri always-on-top status & listen for manual compact resize
+  useEffect(() => {
+    let mounted = true;
+    getWindowAlwaysOnTop().then((pinned) => {
+      if (mounted) setIsPinned(pinned);
+    });
+    const onResize = () => {
+      setIsCompactViewport(window.innerWidth <= 420 && window.innerHeight <= 320);
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      mounted = false;
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 
@@ -487,12 +527,73 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
     });
   };
 
+  const showWebHint = useCallback((msg: string) => {
+    setWebPinHint(msg);
+    if (webPinHintTimerRef.current !== null) {
+      window.clearTimeout(webPinHintTimerRef.current);
+    }
+    webPinHintTimerRef.current = window.setTimeout(() => {
+      setWebPinHint(null);
+      webPinHintTimerRef.current = null;
+    }, 2200);
+  }, []);
+
+  const handleTogglePin = useCallback(async () => {
+    const next = !isPinned;
+    const actual = await setWindowAlwaysOnTop(next);
+    setIsPinned(actual);
+    if (!isDesktopRuntime()) {
+      showWebHint('网页端预览态 · 桌面软件中支持系统级窗口置顶');
+    }
+  }, [isPinned, showWebHint]);
+
+  const handleEnterMini = useCallback(async () => {
+    wasPinnedBeforeMiniRef.current = isPinned;
+    setShowTicketSheet(false);
+    setShowQuickSound(false);
+    setStandByMode(false);
+    await enterMiniCompanionWindow(savedSizeRef);
+    setIsMiniMode(true);
+    const actualPinned = await setWindowAlwaysOnTop(true);
+    setIsPinned(actualPinned);
+  }, [isPinned]);
+
+  const handleExitMini = useCallback(async () => {
+    setIsMiniMode(false);
+    await restoreFullDeskWindow(savedSizeRef.current);
+    if (!wasPinnedBeforeMiniRef.current) {
+      const actualPinned = await setWindowAlwaysOnTop(false);
+      setIsPinned(actualPinned);
+    }
+  }, []);
+
+  const handleCycleMiniPreset = () => {
+    const presets: Array<{ mode: TimerMode; mins: number }> = [
+      { mode: 'countdown', mins: 15 },
+      { mode: 'countdown', mins: 25 },
+      { mode: 'countdown', mins: 45 },
+      { mode: 'countdown', mins: 90 },
+      { mode: 'micro', mins: 5 },
+    ];
+    const currentIdx = presets.findIndex(
+      (p) => p.mode === mode && (p.mode === 'micro' || p.mins === minutes)
+    );
+    const next = presets[(currentIdx + 1) % presets.length];
+    onChangeMode(next.mode);
+    if (next.mode === 'countdown') {
+      onChangeMinutes(next.mins);
+    }
+  };
+
   const handleExitAndClaim = (completedFull: boolean) => {
     if (!activeTrip) return;
     guardLocked(() => {
       const rawSec = Math.round(computeCurrentElapsed(activeTrip, settings.demoSpeed));
       const finalSec = completedFull ? Math.max(60, rawSec) : Math.max(1, rawSec);
       audioEngine.stop();
+      if (isMiniMode || isCompactViewport) {
+        void handleExitMini();
+      }
       onFinishTrip(finalSec, completedFull);
     });
   };
@@ -550,6 +651,329 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
   const isRaining = isFocusing && !activeTrip?.paused && !settings.librarySilent && settings.soundMix.rain > 0.05;
   const catPortraitSrc =
     catBubble?.spicyAlert || settings.catPersonality === 'spicy' ? '/art/cat_spicy.jpg' : '/art/cat_calm.jpg';
+  const effectiveMiniMode = isMiniMode || isCompactViewport;
+
+  /* =====================================================================
+     MINI COMPANION FLOATING WINDOW (340x224 Desktop / Web Centered Card)
+     ===================================================================== */
+  if (effectiveMiniMode) {
+    const isDesktop = isDesktopRuntime();
+    const miniClockDisplay = isFocusing
+      ? showExactClock
+        ? focusExactText
+        : isPureCountup
+          ? `${Math.max(1, elapsedMins)}m`
+          : isOvertimeReady
+            ? '已抵达'
+            : `${Math.max(1, Math.ceil(remainingSec / 60))}m`
+      : idleClockText;
+
+    const miniSubtext = catBubble?.text
+      ? catBubble.text
+      : isFocusing
+        ? activeTrip?.microGoal?.trim() ||
+          (activeTrip?.paused
+            ? '临时靠站小憩，里程已留存'
+            : `已行 ${currentKm} km · ${activeSkinMeta.isAutoDynamic ? landscapeMeta.label : activeSkinMeta.name.split('·')[0]}`)
+        : microGoal.trim() || `${activeSkinMeta.isAutoDynamic ? landscapeMeta.label : activeSkinMeta.name.split('·')[0]} · 点击开始专注`;
+
+    const miniPresetLabel = mode === 'micro' ? '5m' : mode === 'countup' ? '自由' : `${minutes}m`;
+
+    return (
+      <div
+        key={silentFlashKey > 0 ? `mini-flash-${silentFlashKey}` : 'mini-root'}
+        className={`mini-companion-backdrop ${isDesktop ? 'desktop-fit' : ''} ${
+          silentFlashKey > 0 ? 'anim-silent-flash' : ''
+        }`}
+      >
+        <div className="mini-companion-card">
+          {/* Background current skin artwork */}
+          <img
+            src={effectiveSceneThumb}
+            alt={activeSkinMeta.name}
+            draggable={false}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              filter: 'var(--stage-filter)',
+              pointerEvents: 'none',
+            }}
+          />
+
+          {/* Warm watercolor readability scrim */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background:
+                'linear-gradient(180deg, rgba(250,244,232,0.88) 0%, rgba(250,244,232,0.52) 44%, rgba(44,34,24,0.16) 72%, rgba(44,32,20,0.56) 100%)',
+              pointerEvents: 'none',
+            }}
+          />
+
+          {/* Top Draggable Bar */}
+          <div
+            onMouseDown={(e) => {
+              if ((e.target as HTMLElement).closest('button')) return;
+              void startWindowDrag();
+            }}
+            style={{
+              position: 'relative',
+              zIndex: 3,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '6px',
+              cursor: isDesktop ? 'grab' : 'default',
+            }}
+          >
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '2px 9px',
+                borderRadius: '999px',
+                background: 'rgba(252, 248, 238, 0.9)',
+                border: '1px solid rgba(142, 95, 61, 0.3)',
+                color: 'var(--ink-primary)',
+                fontSize: '11px',
+                fontWeight: 600,
+                maxWidth: '205px',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <span
+                style={{
+                  width: '6px',
+                  height: '6px',
+                  borderRadius: '50%',
+                  background: isFocusing && !activeTrip?.paused ? 'var(--sage-deep)' : 'var(--wax-red)',
+                  flexShrink: 0,
+                }}
+              />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{effectiveStationName}</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+              <button
+                type="button"
+                className={`mini-icon-btn ${isPinned ? 'pinned' : ''}`}
+                onClick={() => void handleTogglePin()}
+                title={isPinned ? '取消窗口置顶' : '窗口置顶'}
+                aria-label={isPinned ? '取消窗口置顶' : '窗口置顶'}
+              >
+                <Pin size={12} />
+              </button>
+              <button
+                type="button"
+                className="mini-icon-btn"
+                onClick={() => void handleExitMini()}
+                title="还原完整绘本书桌"
+                aria-label="还原完整绘本书桌"
+              >
+                <Maximize2 size={12} />
+              </button>
+            </div>
+          </div>
+
+          {/* Center Handwritten Clock & One-Line Companion Whisper */}
+          <div
+            onMouseDown={(e) => {
+              if ((e.target as HTMLElement).closest('button')) return;
+              void startWindowDrag();
+            }}
+            style={{
+              position: 'relative',
+              zIndex: 3,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textAlign: 'center',
+              gap: '3px',
+              margin: '2px 0',
+              cursor: isDesktop ? 'grab' : 'default',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                if (isFocusing) {
+                  setShowExactClock((v) => !v);
+                } else {
+                  handleCycleMiniPreset();
+                }
+              }}
+              className="font-hand-clock"
+              style={{
+                border: 'none',
+                background: 'transparent',
+                color: '#262936',
+                fontSize: isFocusing && !showExactClock && isOvertimeReady ? '28px' : '38px',
+                fontWeight: 700,
+                lineHeight: 1.05,
+                letterSpacing: '0.03em',
+                cursor: 'pointer',
+                padding: '0 6px',
+                textShadow: '0 1px 10px rgba(250, 244, 232, 0.9)',
+              }}
+              title={isFocusing ? '点击切换分钟与精确秒数' : '点击循环切换预设时长'}
+            >
+              {miniClockDisplay}
+            </button>
+
+            <div
+              style={{
+                maxWidth: '94%',
+                padding: '2px 9px',
+                borderRadius: '999px',
+                background: 'rgba(252, 248, 238, 0.84)',
+                color: 'var(--ink-primary)',
+                fontSize: '11px',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {miniSubtext}
+            </div>
+          </div>
+
+          {/* Bottom Compact Controls */}
+          <div
+            style={{
+              position: 'relative',
+              zIndex: 3,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+            }}
+          >
+            {isFocusing && activeTrip ? (
+              isOvertimeReady ? (
+                <>
+                  <button
+                    type="button"
+                    className="storybook-pill-secondary"
+                    style={{ padding: '5px 11px', fontSize: '11.5px' }}
+                    onClick={handleExtendTenMin}
+                  >
+                    <Plus size={12} />
+                    <span>+10m</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="storybook-pill-primary"
+                    style={{ padding: '5px 13px', fontSize: '12px' }}
+                    onClick={() => handleExitAndClaim(true)}
+                  >
+                    <TicketCheck size={13} />
+                    <span>领车票</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="storybook-pill-primary"
+                    style={{ padding: '5px 12px', fontSize: '12px' }}
+                    onClick={handleTogglePause}
+                  >
+                    {activeTrip.paused ? <Play size={12} /> : <Pause size={12} />}
+                    <span>{activeTrip.paused ? '继续' : '暂停'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="storybook-pill-secondary"
+                    style={{ padding: '5px 11px', fontSize: '11.5px', color: 'var(--wax-red)' }}
+                    onClick={() => handleExitAndClaim(isPureCountup)}
+                  >
+                    <LogOut size={12} />
+                    <span>结束</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="mini-icon-btn"
+                    onClick={() =>
+                      onUpdateSettings((prev) => ({ ...prev, librarySilent: !prev.librarySilent }))
+                    }
+                    title={settings.librarySilent ? '解除静音' : '开启图书馆静音'}
+                    aria-label={settings.librarySilent ? '解除静音' : '开启图书馆静音'}
+                  >
+                    {settings.librarySilent ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                  </button>
+                  <button
+                    type="button"
+                    className="mini-icon-btn"
+                    onClick={handlePetCat}
+                    title="撸一撸猫长"
+                    aria-label="撸一撸猫长"
+                  >
+                    <Cat size={13} />
+                  </button>
+                </>
+              )
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="storybook-pill-primary"
+                  style={{ padding: '6px 15px', fontSize: '12.5px' }}
+                  onClick={onDepart}
+                >
+                  <span>开始专注</span>
+                </button>
+                <button
+                  type="button"
+                  className="storybook-pill-secondary tabular-nums"
+                  style={{ padding: '5px 10px', fontSize: '11.5px' }}
+                  onClick={handleCycleMiniPreset}
+                  title="循环切换 15m / 25m / 45m / 90m / 5m"
+                >
+                  <span>{miniPresetLabel}</span>
+                </button>
+                <button
+                  type="button"
+                  className="mini-icon-btn"
+                  onClick={() =>
+                    onUpdateSettings((prev) => ({ ...prev, librarySilent: !prev.librarySilent }))
+                  }
+                  title={settings.librarySilent ? '解除静音' : '开启图书馆静音'}
+                  aria-label={settings.librarySilent ? '解除静音' : '开启图书馆静音'}
+                >
+                  {settings.librarySilent ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Web Preview Caption & Optional Non-Blocking Pin Hint */}
+        {!isDesktop && !isCompactViewport && (
+          <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'center' }}>
+            <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
+              迷你陪伴小窗预览（340×224）· 桌面端支持系统级悬浮置顶与自由拖拽
+            </div>
+            {webPinHint && (
+              <div
+                className="paper-whisper-chip anim-sheet-up"
+                style={{ cursor: 'default', borderColor: 'var(--wax-red)', color: 'var(--wax-red)' }}
+              >
+                {webPinHint}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   /* =====================================================================
      STANDBY FULLSCREEN LANDSCAPE PAPER MODE (AC-11 OLED Anti-Burn-In)
@@ -761,6 +1185,26 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
       >
         {settings.theme === 'paper' ? <Moon size={12} /> : <Sun size={12} />}
         <span>{settings.theme === 'paper' ? '微光' : '日间纸'}</span>
+      </button>
+
+      <button
+        type="button"
+        className={`paper-whisper-chip ${isPinned ? 'pinned' : ''}`}
+        onClick={() => void handleTogglePin()}
+        title={isPinned ? '取消窗口置顶' : '窗口置顶（Always on Top）'}
+      >
+        <Pin size={12} />
+        <span>{isPinned ? '已置顶' : '置顶'}</span>
+      </button>
+
+      <button
+        type="button"
+        className="paper-whisper-chip"
+        onClick={() => void handleEnterMini()}
+        title="一键切换为 340×224 迷你陪伴小窗"
+      >
+        <Minimize2 size={12} />
+        <span>小窗</span>
       </button>
     </div>
   );
@@ -1069,6 +1513,29 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
         </div>
         {renderClockBlock(true)}
       </div>
+
+      {/* ================= WEB PREVIEW NON-BLOCKING PIN HINT ================= */}
+      {webPinHint && (
+        <div
+          className="paper-sheet-card anim-sheet-up"
+          style={{
+            position: 'fixed',
+            top: '54px',
+            right: '18px',
+            zIndex: 53,
+            padding: '7px 13px',
+            borderColor: 'var(--wax-red)',
+            background: 'rgba(252, 248, 238, 0.96)',
+            color: 'var(--ink-primary)',
+            fontSize: '12px',
+            fontWeight: 600,
+            boxShadow: 'var(--shadow-soft)',
+            pointerEvents: 'none',
+          }}
+        >
+          {webPinHint}
+        </div>
+      )}
 
       {/* ================= AWAY 30s GRACE RECOVERY BANNER (AC-06) ================= */}
       {awayBanner && (
