@@ -1,0 +1,715 @@
+/* =====================================================================
+   NightTrain V2 · Storybook Colored-Pencil & Watercolor Design System
+   Zero-Dashboard / Cream Watercolor Paper / Hand-Painted Sage Pills
+   ===================================================================== */
+
+:root,
+[data-theme='paper'] {
+  --paper-cream: #FAF4E8;
+  --paper-sheet: #F6EFE0;
+  --paper-card: #FCF8EE;
+  --paper-subtle: rgba(142, 95, 61, 0.08);
+  --paper-border: rgba(112, 82, 56, 0.22);
+  --paper-border-strong: rgba(120, 153, 113, 0.55);
+
+  --ink-primary: #2C303D;
+  --ink-secondary: #5B5750;
+  --ink-muted: #847B6E;
+
+  --sage-fill: #B6C7A3;
+  --sage-deep: #789971;
+  --sage-soft: rgba(120, 153, 113, 0.16);
+  --sage-border: #5E7559;
+
+  --wood-brown: #8E5F3D;
+  --wood-desk-bg: #D5A872;
+  --wood-desk-deep: #C4935E;
+  --wood-side: #9E6E43;
+  --wax-red: #C85A42;
+  --wax-red-soft: rgba(200, 90, 66, 0.14);
+  --amber-warm: #D48A45;
+  --amber-soft: rgba(212, 138, 69, 0.16);
+
+  --shadow-paper: 0 12px 32px rgba(72, 52, 34, 0.13);
+  --shadow-soft: 0 4px 14px rgba(72, 52, 34, 0.09);
+  --stage-filter: none;
+}
+
+/* Eye-care warm twilight paper filter (preserves watercolor texture, no harsh dark SaaS!) */
+[data-theme='night'] {
+  --paper-cream: #E6DDCC;
+  --paper-sheet: #DDD2BE;
+  --paper-card: #EAE2D2;
+  --paper-subtle: rgba(94, 65, 42, 0.1);
+  --paper-border: rgba(92, 68, 48, 0.28);
+  --paper-border-strong: rgba(102, 134, 96, 0.62);
+
+  --ink-primary: #262320;
+  --ink-secondary: #4E4840;
+  --ink-muted: #70665A;
+
+  --sage-fill: #9FB18D;
+  --sage-deep: #62805C;
+  --sage-soft: rgba(98, 128, 92, 0.18);
+  --sage-border: #4D6248;
+
+  --wood-brown: #7C5133;
+  --wood-desk-bg: #B48B5D;
+  --wood-desk-deep: #A2794D;
+  --wood-side: #845B38;
+  --wax-red: #B44F39;
+  --wax-red-soft: rgba(180, 79, 57, 0.16);
+  --amber-warm: #BC7838;
+  --amber-soft: rgba(188, 120, 56, 0.18);
+
+  --shadow-paper: 0 14px 36px rgba(34, 24, 16, 0.2);
+  --shadow-soft: 0 4px 16px rgba(34, 24, 16, 0.13);
+  --stage-filter: brightness(0.84) sepia(0.11) contrast(1.03);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--paper-cream);
+  color: var(--ink-primary);
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei UI', system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  transition: background-color 0.45s ease, color 0.35s ease;
+}
+
+/* Delicate watercolor paper grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0.26;
+  background-image: radial-gradient(rgba(122, 92, 62, 0.08) 0.7px, transparent 0.7px);
+  background-size: 16px 16px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.font-storybook-serif {
+  font-family: 'Songti SC', 'Noto Serif SC', 'STSong', 'Kaiti SC', Georgia, serif;
+}
+
+.font-hand-clock {
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'PingFang SC', 'Hiragino Maru Gothic ProN', 'Quicksand', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* =====================================================================
+   HAND-PAINTED STORYBOOK PILLS & PAPER SURFACES
+   ===================================================================== */
+
+.paper-sheet-card {
+  background: var(--paper-card);
+  border: 1.5px solid var(--paper-border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-soft);
+}
+
+.storybook-pill-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 22px;
+  border-radius: 9999px;
+  border: 1.8px solid var(--sage-border);
+  background: linear-gradient(180deg, #C7D6B6 0%, var(--sage-fill) 100%);
+  color: #273124;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 3px 0 rgba(78, 98, 73, 0.28), 0 6px 14px rgba(56, 42, 24, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.52);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+.storybook-pill-primary:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+.storybook-pill-primary:active {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: 0 1px 0 rgba(78, 98, 73, 0.3), 0 3px 8px rgba(56, 42, 24, 0.12);
+}
+
+.storybook-pill-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 9999px;
+  border: 1.6px solid rgba(94, 72, 52, 0.42);
+  background: rgba(250, 244, 232, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--ink-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 2px 0 rgba(94, 72, 52, 0.16), 0 4px 10px rgba(56, 42, 24, 0.1);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.storybook-pill-secondary:hover {
+  background: var(--paper-card);
+  border-color: var(--wood-brown);
+  transform: translateY(-1px);
+}
+
+.storybook-pill-secondary:active {
+  transform: scale(0.97);
+}
+
+.paper-whisper-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  border: 1.2px solid var(--paper-border);
+  background: rgba(252, 248, 238, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.paper-whisper-chip:hover {
+  border-color: var(--wood-brown);
+  color: var(--ink-primary);
+  background: rgba(252, 248, 238, 0.96);
+}
+
+.paper-whisper-chip.active {
+  background: var(--sage-soft);
+  border-color: var(--sage-deep);
+  color: #273724;
+  font-weight: 600;
+}
+
+/* Diegetic clickable objects on the desk illustration */
+.diegetic-hotspot {
+  position: absolute;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 18px;
+  transition: transform 0.22s ease, box-shadow 0.25s ease;
+}
+
+.diegetic-hotspot:focus-visible {
+  outline: 2px dashed var(--sage-deep);
+  outline-offset: 2px;
+}
+
+.diegetic-hotspot .hotspot-tag {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translate(-50%, 4px);
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background: rgba(252, 248, 238, 0.92);
+  border: 1.2px solid rgba(126, 90, 56, 0.36);
+  color: var(--ink-primary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(62, 42, 24, 0.14);
+  opacity: 0.78;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.diegetic-hotspot:hover .hotspot-tag,
+.diegetic-hotspot:focus-visible .hotspot-tag {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Vintage Brass / Wood Slider */
+input[type='range'].paper-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(142, 95, 61, 0.18);
+  border: 1px solid var(--paper-border);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range'].paper-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--sage-deep);
+  border: 2.5px solid var(--paper-card);
+  box-shadow: 0 2px 8px rgba(56, 42, 24, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type='range'].paper-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+/* Hand-crafted Toggle Switch */
+.paper-switch {
+  position: relative;
+  width: 46px;
+  height: 25px;
+  border-radius: 9999px;
+  background: rgba(142, 95, 61, 0.2);
+  border: 1.2px solid var(--paper-border);
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.paper-switch.on {
+  background: var(--sage-deep);
+  border-color: var(--sage-border);
+}
+
+.paper-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #FCF8EE;
+  box-shadow: 0 2px 5px rgba(42, 32, 20, 0.24);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.paper-switch.on .paper-switch-knob {
+  transform: translateX(21px);
+}
+
+/* Vintage Paper Ticket */
+.vintage-ticket {
+  position: relative;
+  background: #FCF7EC;
+  color: #2C303D;
+  border: 1.5px solid rgba(142, 95, 61, 0.34);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(68, 48, 28, 0.14);
+}
+
+.vintage-ticket-divider {
+  position: relative;
+  border-top: 1.5px dashed rgba(112, 82, 56, 0.3);
+}
+
+.vintage-ticket-divider::before,
+.vintage-ticket-divider::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--paper-card);
+  border: 1.5px solid rgba(142, 95, 61, 0.28);
+}
+
+.vintage-ticket-divider::before {
+  left: -10px;
+}
+
+.vintage-ticket-divider::after {
+  right: -10px;
+}
+
+/* =====================================================================
+   STORYBOOK DESK RESPONSIVE STAGE
+   Desktop (>= 860px): Full 16:9 canvas with seamless cream paper & desk wood
+   Mobile (< 860px): Top paper clock + uncropped 16:9 art + bottom wooden tray
+   ===================================================================== */
+
+.desk-viewport {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background:
+    linear-gradient(
+      180deg,
+      var(--paper-cream) 0%,
+      var(--paper-cream) 64%,
+      rgba(250, 244, 232, 0) 65%
+    ),
+    linear-gradient(
+      90deg,
+      var(--wood-side) 0%,
+      var(--wood-side) 15%,
+      var(--wood-desk-deep) 22%,
+      var(--wood-desk-bg) 50%,
+      var(--wood-desk-deep) 78%,
+      var(--wood-side) 85%,
+      var(--wood-side) 100%
+    );
+  position: relative;
+  overflow: hidden;
+}
+
+.desk-stage-frame {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.desk-art-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  filter: var(--stage-filter);
+  transition: filter 0.45s ease;
+}
+
+@media (min-width: 860px) {
+  .desk-art-layer {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 38px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 38px), transparent 100%);
+  }
+}
+
+.desk-mobile-top {
+  display: none;
+}
+
+.desk-mobile-bottom {
+  display: none;
+}
+
+.desk-desktop-top {
+  position: absolute;
+  top: 2.8%;
+  left: 2.6%;
+  right: 2.6%;
+  z-index: 15;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.desk-desktop-top > * {
+  pointer-events: auto;
+}
+
+.desk-desktop-clock {
+  position: absolute;
+  top: 3.5%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 14;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.desk-desktop-actions {
+  position: absolute;
+  left: 60.5%;
+  bottom: 3.2%;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  max-width: 58%;
+}
+
+.desk-desktop-actions.focus-offset {
+  left: 61%;
+  bottom: 3.8%;
+  max-width: 56%;
+}
+
+.desk-desktop-actions.centered-desk {
+  left: 50%;
+  max-width: 82%;
+}
+
+.diegetic-hotspot.hover-only-tag .hotspot-tag {
+  opacity: 0;
+}
+
+.diegetic-hotspot.hover-only-tag:hover .hotspot-tag,
+.diegetic-hotspot.hover-only-tag:focus-visible .hotspot-tag {
+  opacity: 0.96;
+}
+
+@media (max-width: 859px) {
+  .desk-viewport {
+    justify-content: space-between;
+    background: var(--paper-cream);
+    padding-bottom: 18px;
+  }
+
+  .desk-stage-frame {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+
+  .desk-desktop-top,
+  .desk-desktop-clock,
+  .desk-desktop-actions {
+    display: none;
+  }
+
+  .desk-mobile-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 14px 14px 4px;
+    gap: 10px;
+    z-index: 16;
+  }
+
+  .desk-mobile-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 14px 16px 8px;
+    gap: 12px;
+    background: linear-gradient(180deg, rgba(206, 157, 103, 0.24) 0%, var(--paper-cream) 46%);
+    border-top: 1.5px solid rgba(142, 95, 61, 0.2);
+    z-index: 16;
+  }
+
+  .diegetic-hotspot .hotspot-tag {
+    font-size: 9.5px;
+    padding: 1px 6px;
+    bottom: -4px;
+  }
+}
+
+/* =====================================================================
+   GENTLE STORYBOOK ATMOSPHERE ANIMATIONS (0.1Hz - 0.3Hz)
+   ===================================================================== */
+
+@keyframes steamFloat {
+  0% {
+    transform: translateY(4px) translateX(0px) scale(0.88);
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.56;
+  }
+  70% {
+    opacity: 0.32;
+  }
+  100% {
+    transform: translateY(-34px) translateX(6px) scale(1.22);
+    opacity: 0;
+  }
+}
+
+@keyframes sunMoteFloat {
+  0%, 100% {
+    transform: translate(0, 0) scale(0.85);
+    opacity: 0.18;
+  }
+  50% {
+    transform: translate(12px, -10px) scale(1.18);
+    opacity: 0.72;
+  }
+}
+
+@keyframes pixelStarTwinkle {
+  0%, 100% {
+    transform: scale(0.75);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.95;
+  }
+}
+
+@keyframes potSteamRise {
+  0% {
+    transform: translateY(8px) scaleX(0.92);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.62;
+  }
+  75% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateY(-42px) translateX(5px) scaleX(1.16);
+    opacity: 0;
+  }
+}
+
+@keyframes fireflyGlow {
+  0%, 100% {
+    transform: translate(0, 0) scale(0.85);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate(10px, -9px) scale(1.15);
+    opacity: 0.92;
+  }
+}
+
+@keyframes gentleSnow {
+  0% {
+    transform: translate(0, -10px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(-26px, 150px);
+    opacity: 0;
+  }
+}
+
+@keyframes softRain {
+  0% {
+    transform: translate(0, -14px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate(-18px, 165px);
+    opacity: 0;
+  }
+}
+
+@keyframes stampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(2.05) rotate(-18deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-8deg);
+  }
+  100% {
+    opacity: 0.92;
+    transform: scale(1) rotate(-10deg);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes silentWarmFlash {
+  0%, 100% {
+    box-shadow: inset 0 0 0 0 rgba(212, 138, 69, 0);
+  }
+  50% {
+    box-shadow: inset 0 0 90px 18px rgba(212, 138, 69, 0.42);
+  }
+}
+
+@keyframes lockShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+
+.anim-steam {
+  animation: steamFloat 5.2s ease-in-out infinite;
+}
+
+.anim-pot-steam {
+  animation: potSteamRise 4.8s ease-in-out infinite;
+}
+
+.anim-sun-mote {
+  animation: sunMoteFloat 6.4s ease-in-out infinite;
+}
+
+.anim-pixel-star {
+  animation: pixelStarTwinkle 3.8s ease-in-out infinite;
+}
+
+.anim-stamp {
+  animation: stampSlam 0.56s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+.anim-sheet-up {
+  animation: sheetSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-silent-flash {
+  animation: silentWarmFlash 1.5s ease-in-out 3;
+}
+
+.anim-lock-shake {
+  animation: lockShake 0.35s ease-in-out;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
