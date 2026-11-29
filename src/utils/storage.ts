@@ -1,10 +1,17 @@
-import { ActiveTripState, AppSettings, CustomSkin, FocusSessionRecord } from '../types';
+import {
+  ActiveTripState,
+  AppSettings,
+  BreakSessionState,
+  CustomSkin,
+  FocusSessionRecord,
+} from '../types';
 import { DEFAULT_TAGS, estimateDistanceKm, getStationByMinutes } from '../data/stations';
 
 const STORAGE_KEYS = {
   RECORDS: 'nighttrain_records_v1',
   SETTINGS: 'nighttrain_settings_v1',
   ACTIVE_TRIP: 'nighttrain_active_trip_v1',
+  ACTIVE_BREAK: 'nighttrain_active_break_v1',
   SEEDED: 'nighttrain_seeded_v1',
 };
 
@@ -27,6 +34,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   bonusFishCoins: 30,
   spentFishCoins: 0,
   customSkins: [],
+  pomodoroAutoCycle: true,
+  shortBreakMinutes: 5,
+  longBreakMinutes: 15,
 };
 
 function makeTicketNo(date: Date, seq: number): string {
@@ -139,6 +149,24 @@ export function loadSettings(): AppSettings {
           ? parsed.spentFishCoins
           : DEFAULT_SETTINGS.spentFishCoins,
       customSkins: sanitizeCustomSkins(parsed.customSkins),
+      pomodoroAutoCycle:
+        typeof parsed.pomodoroAutoCycle === 'boolean'
+          ? parsed.pomodoroAutoCycle
+          : DEFAULT_SETTINGS.pomodoroAutoCycle,
+      shortBreakMinutes:
+        typeof parsed.shortBreakMinutes === 'number' &&
+        Number.isFinite(parsed.shortBreakMinutes) &&
+        parsed.shortBreakMinutes >= 1 &&
+        parsed.shortBreakMinutes <= 30
+          ? Math.round(parsed.shortBreakMinutes)
+          : DEFAULT_SETTINGS.shortBreakMinutes,
+      longBreakMinutes:
+        typeof parsed.longBreakMinutes === 'number' &&
+        Number.isFinite(parsed.longBreakMinutes) &&
+        parsed.longBreakMinutes >= 5 &&
+        parsed.longBreakMinutes <= 60
+          ? Math.round(parsed.longBreakMinutes)
+          : DEFAULT_SETTINGS.longBreakMinutes,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -200,6 +228,69 @@ export function saveActiveTrip(trip: ActiveTripState | null): void {
   } catch {
     // Ignore quota errors gracefully
   }
+}
+
+export function loadActiveBreak(): BreakSessionState | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.ACTIVE_BREAK);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<BreakSessionState>;
+    if (
+      !parsed ||
+      typeof parsed.id !== 'string' ||
+      (parsed.kind !== 'short' && parsed.kind !== 'long') ||
+      typeof parsed.plannedSec !== 'number' ||
+      !Number.isFinite(parsed.plannedSec) ||
+      parsed.plannedSec <= 0
+    ) {
+      return null;
+    }
+    return {
+      id: parsed.id,
+      kind: parsed.kind,
+      plannedSec: parsed.plannedSec,
+      startedAtMs: typeof parsed.startedAtMs === 'number' ? parsed.startedAtMs : Date.now(),
+      accumulatedSec: typeof parsed.accumulatedSec === 'number' ? parsed.accumulatedSec : 0,
+      lastResumedAtMs: typeof parsed.lastResumedAtMs === 'number' ? parsed.lastResumedAtMs : null,
+      paused: Boolean(parsed.paused),
+      completedCycleIndex:
+        typeof parsed.completedCycleIndex === 'number' && parsed.completedCycleIndex >= 1
+          ? Math.round(parsed.completedCycleIndex)
+          : 1,
+      nextFocusMode:
+        parsed.nextFocusMode === 'countdown' ||
+        parsed.nextFocusMode === 'countup' ||
+        parsed.nextFocusMode === 'micro'
+          ? parsed.nextFocusMode
+          : 'countdown',
+      nextFocusMinutes:
+        typeof parsed.nextFocusMinutes === 'number' && parsed.nextFocusMinutes >= 5
+          ? Math.round(parsed.nextFocusMinutes)
+          : 25,
+      nextTagId: typeof parsed.nextTagId === 'string' ? parsed.nextTagId : null,
+      nextMicroGoal: typeof parsed.nextMicroGoal === 'string' ? parsed.nextMicroGoal : '',
+      completedNotified: Boolean(parsed.completedNotified),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveActiveBreak(breakState: BreakSessionState | null): void {
+  try {
+    if (!breakState) {
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE_BREAK);
+    } else {
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_BREAK, JSON.stringify(breakState));
+    }
+  } catch {
+    // Ignore quota errors gracefully
+  }
+}
+
+export function getTodayCompletedPomodoroCount(records: FocusSessionRecord[]): number {
+  const now = new Date();
+  return records.filter((r) => isSameLocalDay(r.endedAt, now) && r.completedFull === true).length;
 }
 
 export function createNextTicketNo(existingRecords: FocusSessionRecord[]): string {

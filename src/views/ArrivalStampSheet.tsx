@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RotateCcw, TicketCheck, Tag as TagIcon, PenLine } from 'lucide-react';
+import { RotateCcw, TicketCheck, Tag as TagIcon, PenLine, Coffee } from 'lucide-react';
 import { CustomSkin, FocusSessionRecord, FocusTag } from '../types';
 import { VintageTicketCard } from '../components/VintageTicketCard';
 
@@ -7,7 +7,10 @@ interface ArrivalStampSheetProps {
   draftRecord: FocusSessionRecord;
   tags: FocusTag[];
   customSkins?: CustomSkin[];
+  nextBreakMinutes: number;
+  nextIsLongBreak: boolean;
   onSaveAndReturn: (finalRecord: FocusSessionRecord) => void;
+  onSaveAndStartBreak: (finalRecord: FocusSessionRecord) => void;
   onSaveAndRideAgain: (finalRecord: FocusSessionRecord) => void;
 }
 
@@ -15,7 +18,10 @@ export const ArrivalStampSheet: React.FC<ArrivalStampSheetProps> = ({
   draftRecord,
   tags,
   customSkins = [],
+  nextBreakMinutes,
+  nextIsLongBreak,
   onSaveAndReturn,
+  onSaveAndStartBreak,
   onSaveAndRideAgain,
 }) => {
   const [tagId, setTagId] = useState<string | null>(draftRecord.tagId);
@@ -139,26 +145,38 @@ export const ArrivalStampSheet: React.FC<ArrivalStampSheetProps> = ({
           />
         </div>
 
-        {/* Single-Step Action Footer (AC-02) */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: '10px' }}>
+        {/* Single-Step Action Footer (AC-02 + Classic Pomodoro Tea Break) */}
+        <div className="arrival-action-footer">
           <button
             type="button"
             className="storybook-pill-secondary"
-            style={{ padding: '12px 14px' }}
-            onClick={() => onSaveAndRideAgain(liveRecord)}
+            style={{ padding: '11px 12px', fontSize: '13px' }}
+            onClick={() => onSaveAndReturn(liveRecord)}
           >
-            <RotateCcw size={15} />
-            <span>再来一班</span>
+            <TicketCheck size={15} />
+            <span>收好车票返回</span>
           </button>
 
           <button
             type="button"
-            className="storybook-pill-primary"
-            style={{ padding: '12px 16px', fontSize: '15px' }}
-            onClick={() => onSaveAndReturn(liveRecord)}
+            className="storybook-pill-primary arrival-break-btn"
+            style={{ padding: '11px 14px', fontSize: '14px' }}
+            onClick={() => onSaveAndStartBreak(liveRecord)}
           >
-            <TicketCheck size={16} />
-            <span>收好车票返回</span>
+            <Coffee size={15} />
+            <span>
+              停靠站台 · {nextIsLongBreak ? `长休 ${nextBreakMinutes}m` : `休息 ${nextBreakMinutes}m`}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="storybook-pill-secondary"
+            style={{ padding: '11px 12px', fontSize: '13px' }}
+            onClick={() => onSaveAndRideAgain(liveRecord)}
+          >
+            <RotateCcw size={14} />
+            <span>再来一班</span>
           </button>
         </div>
       </div>

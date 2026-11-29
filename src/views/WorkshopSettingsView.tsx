@@ -16,6 +16,8 @@ import {
   RotateCcw,
   Users,
   ShieldCheck,
+  Coffee,
+  RefreshCw,
 } from 'lucide-react';
 import { AppSettings, FocusSessionRecord, SoundMix } from '../types';
 import { audioEngine } from '../utils/audioEngine';
@@ -313,7 +315,108 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
           </div>
         </section>
 
-        {/* 2. Calico Conductor Cat Personality (using real /art/cat_calm.jpg & /art/cat_spicy.jpg portraits!) */}
+        {/* 2. Classic Pomodoro Cycle & Station Tea Break */}
+        <section className="paper-sheet-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Coffee size={18} style={{ color: 'var(--sage-deep)' }} />
+            <div>
+              <div className="font-storybook-serif" style={{ fontSize: '16px', fontWeight: 700 }}>
+                经典番茄循环与休息
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
+                到站后进入站台茶歇，每满 4 轮完整专注自动升级为站台长休，劳逸结合更稳健
+              </div>
+            </div>
+          </div>
+
+          <div
+            style={{
+              padding: '12px 14px',
+              borderRadius: '14px',
+              background: settings.pomodoroAutoCycle ? 'var(--sage-soft)' : 'var(--paper-subtle)',
+              border: `1.2px solid ${settings.pomodoroAutoCycle ? 'var(--sage-deep)' : 'var(--paper-border)'}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '14px',
+            }}
+          >
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600, fontSize: '14px' }}>
+                <RefreshCw size={15} style={{ color: 'var(--sage-deep)' }} />
+                <span>自动番茄循环</span>
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--ink-secondary)', marginTop: '2px' }}>
+                茶歇倒计时满站后，5 秒温柔倒数并自动发车下一轮专注（随时可点取消）
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.pomodoroAutoCycle}
+              className={`paper-switch ${settings.pomodoroAutoCycle ? 'on' : ''}`}
+              onClick={() =>
+                onUpdateSettings((prev) => ({ ...prev, pomodoroAutoCycle: !prev.pomodoroAutoCycle }))
+              }
+            >
+              <span className="paper-switch-knob" />
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontSize: '14px', fontWeight: 500 }}>站台茶歇短休时长</div>
+              <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
+                常规每轮专注结束后的短暂喝水、远眺休息时间
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              {[5, 10].map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  className={`paper-whisper-chip tabular-nums ${settings.shortBreakMinutes === mins ? 'active' : ''}`}
+                  onClick={() => onUpdateSettings((prev) => ({ ...prev, shortBreakMinutes: mins }))}
+                >
+                  {mins} 分钟
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              paddingTop: '12px',
+              borderTop: '1px dashed var(--paper-border)',
+              flexWrap: 'wrap',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '14px', fontWeight: 500 }}>每 4 轮站台长休时长</div>
+              <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
+                当日每完成第 4、8、12… 轮完整专注时自动切换为大休息
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              {[15, 20, 30].map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  className={`paper-whisper-chip tabular-nums ${settings.longBreakMinutes === mins ? 'active' : ''}`}
+                  onClick={() => onUpdateSettings((prev) => ({ ...prev, longBreakMinutes: mins }))}
+                >
+                  {mins} 分钟
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Calico Conductor Cat Personality (using real /art/cat_calm.jpg & /art/cat_spicy.jpg portraits!) */}
         <section className="paper-sheet-card" style={{ padding: '18px' }}>
           <div className="font-storybook-serif" style={{ fontSize: '16px', fontWeight: 700, marginBottom: '4px' }}>
             列车长三花猫性格切换

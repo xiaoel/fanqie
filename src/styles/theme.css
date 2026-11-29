@@ -18,6 +18,7 @@
 
   --sage-fill: #B6C7A3;
   --sage-deep: #789971;
+  --sage-clock: #4A6E44;
   --sage-soft: rgba(120, 153, 113, 0.16);
   --sage-border: #5E7559;
 
@@ -50,6 +51,7 @@
 
   --sage-fill: #9FB18D;
   --sage-deep: #62805C;
+  --sage-clock: #3D5E38;
   --sage-soft: rgba(98, 128, 92, 0.18);
   --sage-border: #4D6248;
 
@@ -812,5 +814,23 @@ input[type='range'].paper-slider::-webkit-slider-thumb:hover {
     border: none;
     box-shadow: none;
     padding: 7px 9px 8px;
+  }
+}
+
+/* Arrival Stamp Sheet 3-button responsive footer */
+.arrival-action-footer {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr 0.92fr;
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .arrival-action-footer {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .arrival-action-footer .arrival-break-btn {
+    grid-column: 1 / -1;
+    order: -1;
   }
 }

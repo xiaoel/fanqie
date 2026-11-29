@@ -25,8 +25,18 @@ import {
   Ticket,
   Sparkles,
   Palette,
+  Coffee,
+  SkipForward,
+  RotateCcw,
 } from 'lucide-react';
-import { ActiveTripState, AppSettings, LandscapeId, SoundMix, TimerMode } from '../types';
+import {
+  ActiveTripState,
+  AppSettings,
+  BreakSessionState,
+  LandscapeId,
+  SoundMix,
+  TimerMode,
+} from '../types';
 import {
   estimateDistanceKm,
   formatClockMMSS,
@@ -51,6 +61,7 @@ import { TicketTimePopover } from '../components/TicketTimePopover';
 interface StorybookDeskStageProps {
   todaySeconds: number;
   todayTripsCount: number;
+  todayCompletedPomodoroCount: number;
   onlineCount: number;
   settings: AppSettings;
   mode: TimerMode;
@@ -58,6 +69,8 @@ interface StorybookDeskStageProps {
   selectedTagId: string | null;
   microGoal: string;
   activeTrip: ActiveTripState | null;
+  activeBreak: BreakSessionState | null;
+  deskToast: string | null;
   onChangeMode: (mode: TimerMode) => void;
   onChangeMinutes: (mins: number) => void;
   onSelectTag: (tagId: string | null) => void;
@@ -66,6 +79,10 @@ interface StorybookDeskStageProps {
   onDepart: () => void;
   onUpdateTrip: (updater: (prev: ActiveTripState) => ActiveTripState) => void;
   onFinishTrip: (finalElapsedSec: number, completedFull: boolean) => void;
+  onUpdateBreak: (updater: (prev: BreakSessionState) => BreakSessionState) => void;
+  onFinishFocusToBreak: (finalElapsedSec: number, completedFull: boolean) => void;
+  onCompleteBreakStartNext: () => void;
+  onCancelBreak: () => void;
   onOpenMarket: () => void;
   onOpenAtlas: () => void;
   onOpenWorkshop: () => void;
@@ -93,9 +110,22 @@ const SPICY_AWAY_LINES = [
   '本列车长记性好着呢：再乱跑，下一站的日出可不等你哦~',
 ];
 
+const TEA_BREAK_CALM_LINES = [
+  '刚泡好的温热焙茶，站起身伸个懒腰、看看窗外远处的树梢吧。',
+  '辛苦完成一程啦，闭眼深呼吸三下，让肩膀和眼睛都松一口气。',
+  '茶歇时间不用看屏幕，喝两口温水，列车会在站台静静等你。',
+];
+
+const TEA_BREAK_SPICY_LINES = [
+  '这轮表现不错！赏你站台茶歇，快去喝水活动脖子，别瘫着刷手机！',
+  '本列车长批准你歇一会儿，等发车哨一响，可要准时回到书桌前哦~',
+  '四轮大休才是最爽的！趁现在把眼睛从屏幕移开，充好电再战！',
+];
+
 export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
   todaySeconds,
   todayTripsCount,
+  todayCompletedPomodoroCount,
   onlineCount,
   settings,
   mode,
@@ -103,6 +133,8 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
   selectedTagId,
   microGoal,
   activeTrip,
+  activeBreak,
+  deskToast,
   onChangeMode,
   onChangeMinutes,
   onSelectTag,
@@ -111,14 +143,21 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
   onDepart,
   onUpdateTrip,
   onFinishTrip,
+  onUpdateBreak,
+  onFinishFocusToBreak,
+  onCompleteBreakStartNext,
+  onCancelBreak,
   onOpenMarket,
   onOpenAtlas,
   onOpenWorkshop,
 }) => {
   const isFocusing = activeTrip !== null;
+  const isBreaking = activeBreak !== null;
 
-  // Focus telemetry state
+  // Focus & Break telemetry state
   const [elapsedSec, setElapsedSec] = useState<number>(activeTrip?.accumulatedSec ?? 0);
+  const [breakElapsedSec, setBreakElapsedSec] = useState<number>(activeBreak?.accumulatedSec ?? 0);
+  const [autoDepartSec, setAutoDepartSec] = useState<number | null>(null);
   const [showExactClock, setShowExactClock] = useState(false);
   const [standByMode, setStandByMode] = useState(false);
   const [touchLocked, setTouchLocked] = useState(false);
@@ -153,6 +192,9 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
   const awayBannerTimerRef = useRef<number | null>(null);
   const lockShakeTimerRef = useRef<number | null>(null);
   const arrivalTriggeredRef = useRef<boolean>(activeTrip?.overtimePrompted ?? false);
+  const breakNotifiedRef = useRef<boolean>(activeBreak?.completedNotified ?? false);
+  const autoDepartTimerRef = useRef<number | null>(null);
+  const autoDepartFiredRef = useRef<boolean>(false);
 
   const showCatBubble = useCallback((text: string, spicyAlert = false, durationMs = 6500) => {
     setCatBubble({ text, spicyAlert });
@@ -175,6 +217,7 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
       if (awayBannerTimerRef.current !== null) window.clearTimeout(awayBannerTimerRef.current);
       if (lockShakeTimerRef.current !== null) window.clearTimeout(lockShakeTimerRef.current);
       if (webPinHintTimerRef.current !== null) window.clearTimeout(webPinHintTimerRef.current);
+      if (autoDepartTimerRef.current !== null) window.clearInterval(autoDepartTimerRef.current);
       audioEngine.stop();
     };
   }, []);
@@ -203,6 +246,17 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
       }
       const deltaRealSec = Math.max(0, (Date.now() - t.lastResumedAtMs) / 1000);
       return t.accumulatedSec + deltaRealSec * speed;
+    },
+    []
+  );
+
+  const computeBreakElapsed = useCallback(
+    (b: BreakSessionState, speed: 1 | 60): number => {
+      if (b.paused || b.lastResumedAtMs === null) {
+        return b.accumulatedSec;
+      }
+      const deltaRealSec = Math.max(0, (Date.now() - b.lastResumedAtMs) / 1000);
+      return b.accumulatedSec + deltaRealSec * speed;
     },
     []
   );
@@ -294,6 +348,127 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
     onUpdateTrip,
     showCatBubble,
   ]);
+
+  // Reset tea-break UI cleanly when break session starts/ends
+  useEffect(() => {
+    if (activeBreak) {
+      setShowTicketSheet(false);
+      setShowQuickSound(false);
+      setStandByMode(false);
+      setTouchLocked(false);
+      setBreakElapsedSec(activeBreak.accumulatedSec);
+      breakNotifiedRef.current = activeBreak.completedNotified;
+      autoDepartFiredRef.current = false;
+      setAutoDepartSec(null);
+      const pool = settings.catPersonality === 'spicy' ? TEA_BREAK_SPICY_LINES : TEA_BREAK_CALM_LINES;
+      showCatBubble(
+        activeBreak.kind === 'long'
+          ? `已完成第 ${activeBreak.completedCycleIndex} 轮，解锁 ${Math.round(activeBreak.plannedSec / 60)} 分钟站台长休！起身活动一下吧。`
+          : pool[Math.floor(Math.random() * pool.length)],
+        false,
+        6800
+      );
+    } else {
+      setBreakElapsedSec(0);
+      setAutoDepartSec(null);
+      breakNotifiedRef.current = false;
+      autoDepartFiredRef.current = false;
+      if (autoDepartTimerRef.current !== null) {
+        window.clearInterval(autoDepartTimerRef.current);
+        autoDepartTimerRef.current = null;
+      }
+    }
+  }, [activeBreak?.id]);
+
+  // Station Tea Break Timer Loop (supports 1x/60x demo speed & refresh recovery)
+  useEffect(() => {
+    if (!activeBreak) return;
+
+    const tickBreak = () => {
+      const cur = computeBreakElapsed(activeBreak, settings.demoSpeed);
+      setBreakElapsedSec(cur);
+
+      if (cur >= activeBreak.plannedSec && !breakNotifiedRef.current) {
+        breakNotifiedRef.current = true;
+        onUpdateBreak((prev) => ({ ...prev, completedNotified: true }));
+
+        if (settings.librarySilent) {
+          setSilentFlashKey((k) => k + 1);
+        } else {
+          audioEngine.playGentleArrivalBell();
+        }
+
+        showCatBubble(
+          settings.pomodoroAutoCycle
+            ? `休息满站啦！5 秒后将自动开启下一轮 ${activeBreak.nextFocusMinutes}m，也可随时点取消。`
+            : '茶歇时间到啦，喝完最后一口热茶就准备发车下一轮吧。',
+          false,
+          7200
+        );
+      }
+    };
+
+    tickBreak();
+    const interval = window.setInterval(tickBreak, settings.demoSpeed === 60 ? 150 : 500);
+    return () => window.clearInterval(interval);
+  }, [
+    activeBreak,
+    settings.demoSpeed,
+    settings.librarySilent,
+    settings.pomodoroAutoCycle,
+    computeBreakElapsed,
+    onUpdateBreak,
+    showCatBubble,
+  ]);
+
+  const breakRemainingSec = activeBreak ? Math.max(0, activeBreak.plannedSec - breakElapsedSec) : 0;
+  const isBreakDone = activeBreak !== null && breakElapsedSec >= activeBreak.plannedSec;
+  const breakProgress =
+    activeBreak && activeBreak.plannedSec > 0
+      ? Math.min(1, breakElapsedSec / activeBreak.plannedSec)
+      : 0;
+
+  // Gentle 5-second auto-depart buffer when break completes and pomodoroAutoCycle is ON
+  useEffect(() => {
+    if (autoDepartTimerRef.current !== null) {
+      window.clearInterval(autoDepartTimerRef.current);
+      autoDepartTimerRef.current = null;
+    }
+
+    if (!activeBreak || !isBreakDone || !settings.pomodoroAutoCycle) {
+      setAutoDepartSec(null);
+      autoDepartFiredRef.current = false;
+      return;
+    }
+
+    let remaining = 5;
+    setAutoDepartSec(remaining);
+    autoDepartFiredRef.current = false;
+
+    autoDepartTimerRef.current = window.setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        if (autoDepartTimerRef.current !== null) {
+          window.clearInterval(autoDepartTimerRef.current);
+          autoDepartTimerRef.current = null;
+        }
+        setAutoDepartSec(0);
+        if (!autoDepartFiredRef.current) {
+          autoDepartFiredRef.current = true;
+          onCompleteBreakStartNext();
+        }
+      } else {
+        setAutoDepartSec(remaining);
+      }
+    }, 1000);
+
+    return () => {
+      if (autoDepartTimerRef.current !== null) {
+        window.clearInterval(autoDepartTimerRef.current);
+        autoDepartTimerRef.current = null;
+      }
+    };
+  }, [activeBreak?.id, isBreakDone, settings.pomodoroAutoCycle, onCompleteBreakStartNext]);
 
   // AC-06: 30-second away grace buffer + Spicy Cat nudge
   useEffect(() => {
@@ -432,6 +607,13 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
   const currentKm = activeTrip ? estimateDistanceKm(elapsedSec, displayStation) : 0;
   const activeTagId = activeTrip ? activeTrip.tagId : selectedTagId;
   const activeTag = settings.tags.find((t) => t.id === activeTagId) ?? null;
+
+  // Next station break preview during active focus (every 4th completed round = long break)
+  const nextCycleIndexIfComplete = todayCompletedPomodoroCount + 1;
+  const nextIsLongBreak = nextCycleIndexIfComplete > 0 && nextCycleIndexIfComplete % 4 === 0;
+  const nextBreakMins = nextIsLongBreak ? settings.longBreakMinutes : settings.shortBreakMinutes;
+  const breakCyclePos = activeBreak ? ((activeBreak.completedCycleIndex - 1) % 4) + 1 : 1;
+  const breakPlannedMins = activeBreak ? Math.max(1, Math.round(activeBreak.plannedSec / 60)) : settings.shortBreakMinutes;
 
   const activeSkinMeta = useMemo(
     () => resolveSkinMeta(activeTrip?.skinId ?? settings.activeSkinId, settings.customSkins),
@@ -598,7 +780,64 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
     });
   };
 
+  const handleFocusToBreak = () => {
+    if (!activeTrip) return;
+    guardLocked(() => {
+      const rawSec = Math.round(computeCurrentElapsed(activeTrip, settings.demoSpeed));
+      const finalSec = Math.max(60, rawSec);
+      audioEngine.stop();
+      setStandByMode(false);
+      onFinishFocusToBreak(finalSec, true);
+    });
+  };
+
+  const handleToggleBreakPause = () => {
+    if (!activeBreak) return;
+    const nowElapsed = computeBreakElapsed(activeBreak, settings.demoSpeed);
+    if (activeBreak.paused) {
+      onUpdateBreak((prev) => ({
+        ...prev,
+        paused: false,
+        accumulatedSec: nowElapsed,
+        lastResumedAtMs: Date.now(),
+      }));
+      showCatBubble('继续茶歇计时，慢慢喝口温水吧。', false, 4000);
+    } else {
+      onUpdateBreak((prev) => ({
+        ...prev,
+        paused: true,
+        accumulatedSec: nowElapsed,
+        lastResumedAtMs: null,
+      }));
+      showCatBubble('茶歇已暂停，随时点继续或直接发车。', false, 4000);
+    }
+  };
+
+  const handleSkipOrStartNextFromBreak = () => {
+    if (autoDepartTimerRef.current !== null) {
+      window.clearInterval(autoDepartTimerRef.current);
+      autoDepartTimerRef.current = null;
+    }
+    autoDepartFiredRef.current = true;
+    setAutoDepartSec(null);
+    onCompleteBreakStartNext();
+  };
+
+  const handleCancelBreakToStation = () => {
+    if (autoDepartTimerRef.current !== null) {
+      window.clearInterval(autoDepartTimerRef.current);
+      autoDepartTimerRef.current = null;
+    }
+    setAutoDepartSec(null);
+    onCancelBreak();
+  };
+
   const handlePetCat = () => {
+    if (isBreaking) {
+      const teaPool = settings.catPersonality === 'spicy' ? TEA_BREAK_SPICY_LINES : TEA_BREAK_CALM_LINES;
+      showCatBubble(teaPool[Math.floor(Math.random() * teaPool.length)], false, 6500);
+      return;
+    }
     const pool = settings.catPersonality === 'spicy' ? SPICY_CAT_LINES : CALM_CAT_LINES;
     showCatBubble(pool[Math.floor(Math.random() * pool.length)], false, 7000);
   };
@@ -626,6 +865,14 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
       onUpdateTrip((prev) => ({
         ...prev,
         accumulatedSec: nowElapsed,
+        lastResumedAtMs: prev.paused ? null : Date.now(),
+      }));
+    }
+    if (activeBreak) {
+      const nowBreakElapsed = computeBreakElapsed(activeBreak, settings.demoSpeed);
+      onUpdateBreak((prev) => ({
+        ...prev,
+        accumulatedSec: nowBreakElapsed,
         lastResumedAtMs: prev.paused ? null : Date.now(),
       }));
     }
@@ -658,26 +905,48 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
      ===================================================================== */
   if (effectiveMiniMode) {
     const isDesktop = isDesktopRuntime();
-    const miniClockDisplay = isFocusing
-      ? showExactClock
-        ? focusExactText
-        : isPureCountup
-          ? `${Math.max(1, elapsedMins)}m`
-          : isOvertimeReady
-            ? '已抵达'
-            : `${Math.max(1, Math.ceil(remainingSec / 60))}m`
-      : idleClockText;
+    const miniClockDisplay =
+      isBreaking && activeBreak
+        ? isBreakDone
+          ? settings.pomodoroAutoCycle
+            ? '休满待发'
+            : '茶歇到啦'
+          : formatClockMMSS(breakRemainingSec)
+        : isFocusing
+          ? showExactClock
+            ? focusExactText
+            : isPureCountup
+              ? `${Math.max(1, elapsedMins)}m`
+              : isOvertimeReady
+                ? '已抵达'
+                : `${Math.max(1, Math.ceil(remainingSec / 60))}m`
+          : idleClockText;
 
-    const miniSubtext = catBubble?.text
-      ? catBubble.text
-      : isFocusing
-        ? activeTrip?.microGoal?.trim() ||
-          (activeTrip?.paused
-            ? '临时靠站小憩，里程已留存'
-            : `已行 ${currentKm} km · ${activeSkinMeta.isAutoDynamic ? landscapeMeta.label : activeSkinMeta.name.split('·')[0]}`)
-        : microGoal.trim() || `${activeSkinMeta.isAutoDynamic ? landscapeMeta.label : activeSkinMeta.name.split('·')[0]} · 点击开始专注`;
+    const miniSubtext =
+      isBreaking && activeBreak
+        ? isBreakDone
+          ? settings.pomodoroAutoCycle
+            ? `休息满站，${autoDepartSec ?? 5} 秒后自动开启下一轮 ${activeBreak.nextFocusMinutes}m…`
+            : '茶歇时间到啦，准备好即可开启下一轮'
+          : deskToast
+            ? deskToast
+            : activeBreak.paused
+              ? '茶歇已暂停 · 喝口水伸个懒腰'
+              : `第 ${breakCyclePos}/4 轮 · 起来喝口水、远眺放松`
+        : catBubble?.text
+          ? catBubble.text
+          : isFocusing
+            ? activeTrip?.microGoal?.trim() ||
+              (activeTrip?.paused
+                ? '临时靠站小憩，里程已留存'
+                : `已行 ${currentKm} km · ${activeSkinMeta.isAutoDynamic ? landscapeMeta.label : activeSkinMeta.name.split('·')[0]}`)
+            : microGoal.trim() || `${activeSkinMeta.isAutoDynamic ? landscapeMeta.label : activeSkinMeta.name.split('·')[0]} · 点击开始专注`;
 
     const miniPresetLabel = mode === 'micro' ? '5m' : mode === 'countup' ? '自由' : `${minutes}m`;
+    const miniTopBadgeLabel =
+      isBreaking && activeBreak
+        ? `茶歇 · ${activeBreak.kind === 'long' ? `长休${breakPlannedMins}m` : `休${breakPlannedMins}m`}`
+        : effectiveStationName;
 
     return (
       <div
@@ -737,9 +1006,9 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
                 gap: '5px',
                 padding: '2px 9px',
                 borderRadius: '999px',
-                background: 'rgba(252, 248, 238, 0.9)',
-                border: '1px solid rgba(142, 95, 61, 0.3)',
-                color: 'var(--ink-primary)',
+                background: isBreaking ? 'rgba(232, 241, 224, 0.94)' : 'rgba(252, 248, 238, 0.9)',
+                border: `1px solid ${isBreaking ? 'rgba(94, 117, 89, 0.45)' : 'rgba(142, 95, 61, 0.3)'}`,
+                color: isBreaking ? 'var(--sage-clock)' : 'var(--ink-primary)',
                 fontSize: '11px',
                 fontWeight: 600,
                 maxWidth: '205px',
@@ -753,11 +1022,15 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
                   width: '6px',
                   height: '6px',
                   borderRadius: '50%',
-                  background: isFocusing && !activeTrip?.paused ? 'var(--sage-deep)' : 'var(--wax-red)',
+                  background: isBreaking
+                    ? 'var(--sage-deep)'
+                    : isFocusing && !activeTrip?.paused
+                      ? 'var(--sage-deep)'
+                      : 'var(--wax-red)',
                   flexShrink: 0,
                 }}
               />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{effectiveStationName}</span>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{miniTopBadgeLabel}</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -804,7 +1077,9 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (isFocusing) {
+                if (isBreaking) {
+                  handlePetCat();
+                } else if (isFocusing) {
                   setShowExactClock((v) => !v);
                 } else {
                   handleCycleMiniPreset();
@@ -814,28 +1089,38 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
               style={{
                 border: 'none',
                 background: 'transparent',
-                color: '#262936',
-                fontSize: isFocusing && !showExactClock && isOvertimeReady ? '28px' : '38px',
+                color: isBreaking ? 'var(--sage-clock)' : '#262936',
+                fontSize:
+                  (isBreaking && isBreakDone) || (isFocusing && !showExactClock && isOvertimeReady)
+                    ? '26px'
+                    : '38px',
                 fontWeight: 700,
                 lineHeight: 1.05,
                 letterSpacing: '0.03em',
                 cursor: 'pointer',
                 padding: '0 6px',
-                textShadow: '0 1px 10px rgba(250, 244, 232, 0.9)',
+                textShadow: '0 1px 10px rgba(250, 244, 232, 0.92)',
               }}
-              title={isFocusing ? '点击切换分钟与精确秒数' : '点击循环切换预设时长'}
+              title={
+                isBreaking
+                  ? '站台茶歇倒计时'
+                  : isFocusing
+                    ? '点击切换分钟与精确秒数'
+                    : '点击循环切换预设时长'
+              }
             >
               {miniClockDisplay}
             </button>
 
             <div
               style={{
-                maxWidth: '94%',
+                maxWidth: '96%',
                 padding: '2px 9px',
                 borderRadius: '999px',
-                background: 'rgba(252, 248, 238, 0.84)',
-                color: 'var(--ink-primary)',
-                fontSize: '11px',
+                background: isBreaking && isBreakDone ? 'rgba(232, 241, 224, 0.95)' : 'rgba(252, 248, 238, 0.86)',
+                color: isBreaking && isBreakDone ? 'var(--sage-clock)' : 'var(--ink-primary)',
+                fontSize: '10.8px',
+                fontWeight: isBreaking && isBreakDone ? 600 : 500,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -853,29 +1138,90 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '6px',
+              gap: '5px',
             }}
           >
-            {isFocusing && activeTrip ? (
-              isOvertimeReady ? (
+            {isBreaking && activeBreak ? (
+              isBreakDone ? (
+                <>
+                  <button
+                    type="button"
+                    className="storybook-pill-primary"
+                    style={{ padding: '5px 12px', fontSize: '11.5px' }}
+                    onClick={handleSkipOrStartNextFromBreak}
+                  >
+                    <SkipForward size={12} />
+                    <span>{settings.pomodoroAutoCycle ? '立即发车' : '开启下一轮'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="storybook-pill-secondary"
+                    style={{ padding: '5px 10px', fontSize: '11.5px' }}
+                    onClick={handleCancelBreakToStation}
+                  >
+                    <RotateCcw size={11.5} />
+                    <span>{settings.pomodoroAutoCycle ? '取消循环' : '回到站台'}</span>
+                  </button>
+                </>
+              ) : (
                 <>
                   <button
                     type="button"
                     className="storybook-pill-secondary"
-                    style={{ padding: '5px 11px', fontSize: '11.5px' }}
-                    onClick={handleExtendTenMin}
+                    style={{ padding: '5px 9px', fontSize: '11px' }}
+                    onClick={handleToggleBreakPause}
                   >
-                    <Plus size={12} />
-                    <span>+10m</span>
+                    {activeBreak.paused ? <Play size={11.5} /> : <Pause size={11.5} />}
+                    <span>{activeBreak.paused ? '继续' : '暂停'}</span>
                   </button>
                   <button
                     type="button"
                     className="storybook-pill-primary"
-                    style={{ padding: '5px 13px', fontSize: '12px' }}
+                    style={{ padding: '5px 10px', fontSize: '11.5px' }}
+                    onClick={handleSkipOrStartNextFromBreak}
+                  >
+                    <SkipForward size={11.5} />
+                    <span>跳休发车</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="storybook-pill-secondary"
+                    style={{ padding: '5px 9px', fontSize: '11px', color: 'var(--wax-red)' }}
+                    onClick={handleCancelBreakToStation}
+                  >
+                    <span>回站台</span>
+                  </button>
+                </>
+              )
+            ) : isFocusing && activeTrip ? (
+              isOvertimeReady ? (
+                <>
+                  <button
+                    type="button"
+                    className="storybook-pill-primary"
+                    style={{ padding: '5px 10px', fontSize: '11.5px' }}
+                    onClick={handleFocusToBreak}
+                  >
+                    <Coffee size={12} />
+                    <span>{nextIsLongBreak ? `长休${nextBreakMins}m` : `休 ${nextBreakMins}m`}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="storybook-pill-secondary"
+                    style={{ padding: '5px 9px', fontSize: '11px' }}
+                    onClick={handleExtendTenMin}
+                  >
+                    <Plus size={11.5} />
+                    <span>+10m</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="storybook-pill-secondary"
+                    style={{ padding: '5px 9px', fontSize: '11px' }}
                     onClick={() => handleExitAndClaim(true)}
                   >
-                    <TicketCheck size={13} />
-                    <span>领车票</span>
+                    <TicketCheck size={12} />
+                    <span>领票</span>
                   </button>
                 </>
               ) : (
@@ -1103,14 +1449,24 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
             <span>返回绘本书桌</span>
           </button>
           {isOvertimeReady ? (
-            <button
-              type="button"
-              className="storybook-pill-primary"
-              onClick={() => handleExitAndClaim(true)}
-            >
-              <TicketCheck size={15} />
-              <span>到达下车领车票</span>
-            </button>
+            <>
+              <button
+                type="button"
+                className="storybook-pill-primary"
+                onClick={handleFocusToBreak}
+              >
+                <Coffee size={15} />
+                <span>{nextIsLongBreak ? `站台长休 ${nextBreakMins}m` : `站台休 ${nextBreakMins}m`}</span>
+              </button>
+              <button
+                type="button"
+                className="storybook-pill-secondary"
+                onClick={() => handleExitAndClaim(true)}
+              >
+                <TicketCheck size={15} />
+                <span>到达下车领车票</span>
+              </button>
+            </>
           ) : (
             <button
               type="button"
@@ -1136,6 +1492,8 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
       onClick={() => {
         if (isFocusing) {
           showCatBubble('正在赶路中，下车领完车票就能翻开手账复盘啦。', false, 4000);
+        } else if (isBreaking) {
+          showCatBubble('正在站台茶歇中，结束循环或回站台后就能翻开手账复盘啦。', false, 4000);
         } else {
           onOpenAtlas();
         }
@@ -1211,7 +1569,81 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
 
   const renderClockBlock = (mobile = false) => (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-      {isFocusing ? (
+      {isBreaking && activeBreak ? (
+        <>
+          <div
+            className={isBreakDone ? 'font-storybook-serif' : 'font-hand-clock'}
+            style={{
+              color: 'var(--sage-clock)',
+              fontSize: isBreakDone
+                ? mobile
+                  ? '30px'
+                  : 'clamp(26px, 3vw, 38px)'
+                : mobile
+                  ? '46px'
+                  : 'clamp(38px, 4.6vw, 56px)',
+              fontWeight: 700,
+              lineHeight: 1.08,
+              letterSpacing: isBreakDone ? '0.04em' : '0.04em',
+            }}
+          >
+            {isBreakDone
+              ? settings.pomodoroAutoCycle
+                ? '休满待发'
+                : '茶歇时间到啦'
+              : formatClockMMSS(breakRemainingSec)}
+          </div>
+
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: mobile ? '12px' : '12.5px',
+              color: isBreakDone ? 'var(--sage-clock)' : 'var(--ink-secondary)',
+              fontWeight: isBreakDone ? 600 : 500,
+              padding: isBreakDone ? '2px 11px' : 0,
+              borderRadius: '999px',
+              background: isBreakDone ? 'var(--sage-soft)' : 'transparent',
+              textAlign: 'center',
+            }}
+          >
+            {isBreakDone
+              ? settings.pomodoroAutoCycle
+                ? `休息满站，${autoDepartSec ?? 5} 秒后自动开启下一轮 ${activeBreak.nextFocusMinutes}m…`
+                : `茶歇时间到啦，随时可以开启下一轮 ${activeBreak.nextFocusMinutes}m`
+              : `站台茶歇中（今日第 ${breakCyclePos}/4 轮${activeBreak.kind === 'long' ? ' · 长休补给' : ''}）· 起来喝口水、远眺放松`}
+          </div>
+
+          {/* Delicate sage tea-break progress line */}
+          {!isBreakDone && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: mobile ? '230px' : 'clamp(200px, 24vw, 300px)' }}>
+              <div
+                style={{
+                  flex: 1,
+                  height: '3.5px',
+                  borderRadius: '999px',
+                  background: 'rgba(120, 153, 113, 0.22)',
+                  position: 'relative',
+                }}
+              >
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${Math.max(4, Math.round(breakProgress * 100))}%`,
+                    borderRadius: '999px',
+                    background: 'var(--sage-deep)',
+                    transition: 'width 0.5s ease',
+                  }}
+                />
+              </div>
+              <span className="tabular-nums" style={{ fontSize: '11px', color: 'var(--sage-clock)', whiteSpace: 'nowrap', fontWeight: 600 }}>
+                {activeBreak.kind === 'long' ? `长休 ${breakPlannedMins}m` : `休 ${breakPlannedMins}m`}
+              </span>
+            </div>
+          )}
+        </>
+      ) : isFocusing ? (
         <>
           <button
             type="button"
@@ -1316,6 +1748,79 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
   );
 
   const renderActionBar = (mobile = false) => {
+    if (isBreaking && activeBreak) {
+      return (
+        <div
+          style={{
+            display: 'flex',
+            gap: mobile ? '7px' : '6px',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+          }}
+        >
+          {isBreakDone ? (
+            <>
+              <button
+                type="button"
+                className="storybook-pill-primary"
+                style={{ padding: mobile ? '9px 18px' : '8px 18px', fontSize: '13.5px' }}
+                onClick={handleSkipOrStartNextFromBreak}
+              >
+                <SkipForward size={14} />
+                <span>{settings.pomodoroAutoCycle ? '立即发车' : '开启下一轮'}</span>
+              </button>
+              <button
+                type="button"
+                className="storybook-pill-secondary"
+                style={{ padding: mobile ? '8px 14px' : '8px 14px', fontSize: '12.5px' }}
+                onClick={handleCancelBreakToStation}
+              >
+                <RotateCcw size={13.5} />
+                <span>{settings.pomodoroAutoCycle ? '取消循环回站台' : '回到站台'}</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="storybook-pill-secondary"
+                style={{ padding: mobile ? '8px 13px' : '7px 13px', fontSize: '12.5px' }}
+                onClick={handleToggleBreakPause}
+              >
+                {activeBreak.paused ? <Play size={13} /> : <Pause size={13} />}
+                <span>{activeBreak.paused ? '继续' : '暂停'}</span>
+              </button>
+
+              <button
+                type="button"
+                className="storybook-pill-primary"
+                style={{ padding: mobile ? '8px 15px' : '7px 15px', fontSize: '13px' }}
+                onClick={handleSkipOrStartNextFromBreak}
+              >
+                <SkipForward size={13.5} />
+                <span>跳过休息 · 立即发车</span>
+              </button>
+
+              <button
+                type="button"
+                className="storybook-pill-secondary"
+                style={{
+                  padding: mobile ? '8px 13px' : '7px 13px',
+                  fontSize: '12.5px',
+                  borderColor: 'rgba(200, 90, 66, 0.42)',
+                  color: 'var(--wax-red)',
+                }}
+                onClick={handleCancelBreakToStation}
+              >
+                <LogOut size={13} />
+                <span>结束循环 · 回站台</span>
+              </button>
+            </>
+          )}
+        </div>
+      );
+    }
+
     if (isFocusing && activeTrip) {
       return (
         <div
@@ -1330,18 +1835,42 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
           }}
         >
           {isOvertimeReady ? (
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button type="button" className="storybook-pill-secondary" onClick={handleExtendTenMin}>
-                <Plus size={14} />
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button
+                type="button"
+                className="storybook-pill-primary"
+                style={{ padding: mobile ? '8px 15px' : '7px 15px', fontSize: '13px' }}
+                onClick={handleFocusToBreak}
+              >
+                <Coffee size={14} />
+                <span>{nextIsLongBreak ? `站台长休 ${nextBreakMins}m` : `站台休 ${nextBreakMins}m`}</span>
+              </button>
+              <button
+                type="button"
+                className="storybook-pill-secondary"
+                style={{ padding: mobile ? '8px 12px' : '7px 12px', fontSize: '12.5px' }}
+                onClick={handleExtendTenMin}
+              >
+                <Plus size={13} />
                 <span>+10m 延时</span>
               </button>
-              <button type="button" className="storybook-pill-secondary" onClick={handleSwitchToCountup}>
-                <Compass size={14} />
+              <button
+                type="button"
+                className="storybook-pill-secondary"
+                style={{ padding: mobile ? '8px 12px' : '7px 12px', fontSize: '12.5px' }}
+                onClick={handleSwitchToCountup}
+              >
+                <Compass size={13} />
                 <span>转正计时</span>
               </button>
-              <button type="button" className="storybook-pill-primary" onClick={() => handleExitAndClaim(true)}>
-                <TicketCheck size={15} />
-                <span>下车领车票</span>
+              <button
+                type="button"
+                className="storybook-pill-secondary"
+                style={{ padding: mobile ? '8px 12px' : '7px 12px', fontSize: '12.5px' }}
+                onClick={() => handleExitAndClaim(true)}
+              >
+                <TicketCheck size={13.5} />
+                <span>领车票</span>
               </button>
             </div>
           ) : (
@@ -1513,6 +2042,35 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
         </div>
         {renderClockBlock(true)}
       </div>
+
+      {/* ================= SUBTLE DESK TOAST (e.g. silent ticket stamp -> tea break) ================= */}
+      {deskToast && (
+        <div
+          className="paper-sheet-card anim-sheet-up"
+          style={{
+            position: 'fixed',
+            top: '56px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 53,
+            padding: '8px 16px',
+            borderColor: 'var(--sage-deep)',
+            background: 'rgba(252, 248, 238, 0.96)',
+            color: 'var(--sage-clock)',
+            fontSize: '12.5px',
+            fontWeight: 600,
+            boxShadow: 'var(--shadow-soft)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '7px',
+            pointerEvents: 'none',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <Coffee size={14} style={{ color: 'var(--sage-deep)' }} />
+          <span>{deskToast}</span>
+        </div>
+      )}
 
       {/* ================= WEB PREVIEW NON-BLOCKING PIN HINT ================= */}
       {webPinHint && (
@@ -1828,8 +2386,9 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
             </svg>
           )}
 
-          {/* Train Teacup Soft Watercolor Steam (train scenes during active focus) */}
-          {activeSkinMeta.isTrainScene && isFocusing && !activeTrip?.paused && (
+          {/* Train Teacup Soft Watercolor Steam (train scenes during active focus or station tea break) */}
+          {activeSkinMeta.isTrainScene &&
+            ((isFocusing && !activeTrip?.paused) || (isBreaking && !activeBreak?.paused)) && (
             <svg
               viewBox="0 0 60 80"
               style={{
@@ -1882,6 +2441,8 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
           onClick={() => {
             if (isFocusing) {
               showCatBubble('专心赶路中，下车后就能翻开手账本盖章复盘哦。', false, 4000);
+            } else if (isBreaking) {
+              showCatBubble('正在站台茶歇中，休息结束或回站台就能翻看手账啦。', false, 4000);
             } else {
               onOpenAtlas();
             }
@@ -1900,6 +2461,8 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
             guardLocked(() => {
               if (isFocusing) {
                 setShowQuickSound((v) => !v);
+              } else if (isBreaking) {
+                showCatBubble('热茶正温着呢，站起来喝两口水、远眺放松一下眼睛吧。', false, 4800);
               } else {
                 onOpenWorkshop();
               }
@@ -1907,7 +2470,9 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
           }
           aria-label="轻声与白噪音混音"
         >
-          <span className="hotspot-tag">{settings.librarySilent ? '静音中' : '轻声茶歇'}</span>
+          <span className="hotspot-tag">
+            {isBreaking ? '热茶歇息' : settings.librarySilent ? '静音中' : '轻声茶歇'}
+          </span>
         </button>
 
         {/* 3. Companion Cat -> Pet & Personality Bubble */}
@@ -2005,20 +2570,32 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
                   false,
                   5000
                 );
+              } else if (isBreaking && activeBreak) {
+                showCatBubble(
+                  `今日第 ${breakCyclePos}/4 轮站台茶歇中，下一班计划：${activeBreak.nextFocusMinutes} 分钟专注。`,
+                  false,
+                  5000
+                );
               } else {
                 setShowTicketSheet(true);
               }
             }}
             aria-label="点击红火漆车票调节专注时长与目标"
           >
-            <span className="hotspot-tag">{isFocusing ? '当前车票' : '调时车票'}</span>
+            <span className="hotspot-tag">
+              {isBreaking ? '茶歇待发' : isFocusing ? '当前车票' : '调时车票'}
+            </span>
           </button>
         )}
 
         {/* Desktop Wooden Desk Action Capsules (>= 860px) */}
         <div
           className={`desk-desktop-actions ${
-            !activeSkinMeta.isTrainScene ? 'centered-desk' : isFocusing ? 'focus-offset' : ''
+            !activeSkinMeta.isTrainScene
+              ? 'centered-desk'
+              : isFocusing || isBreaking
+                ? 'focus-offset'
+                : ''
           }`}
         >
           {renderActionBar(false)}
@@ -2027,7 +2604,7 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
 
       {/* ================= MOBILE BOTTOM WOODEN DESK ACTION TRAY (< 860px) ================= */}
       <div className="desk-mobile-bottom">
-        {!isFocusing && microGoal.trim() && (
+        {!isFocusing && !isBreaking && microGoal.trim() && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: 'var(--ink-secondary)' }}>
             <Sparkles size={12} style={{ color: 'var(--amber-warm)' }} />
             <span>微目标：{microGoal}</span>
@@ -2113,7 +2690,7 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
       )}
 
       {/* ================= TICKET TIME & GOAL PAPER SHEET (Idle) ================= */}
-      {showTicketSheet && !isFocusing && (
+      {showTicketSheet && !isFocusing && !isBreaking && (
         <TicketTimePopover
           mode={mode}
           minutes={minutes}
@@ -2123,6 +2700,13 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
           activeSkinName={activeSkinMeta.name}
           activeSkinStation={activeSkinMeta.stationName}
           isAutoDynamicSkin={activeSkinMeta.isAutoDynamic}
+          pomodoroAutoCycle={settings.pomodoroAutoCycle}
+          shortBreakMinutes={settings.shortBreakMinutes}
+          longBreakMinutes={settings.longBreakMinutes}
+          todayCompletedPomodoroCount={todayCompletedPomodoroCount}
+          onTogglePomodoroAutoCycle={() =>
+            onUpdateSettings((prev) => ({ ...prev, pomodoroAutoCycle: !prev.pomodoroAutoCycle }))
+          }
           onChangeMode={onChangeMode}
           onChangeMinutes={onChangeMinutes}
           onSelectTag={onSelectTag}

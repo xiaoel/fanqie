@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Sparkles, Tag as TagIcon, TrainFront } from 'lucide-react';
+import { X, Sparkles, Tag as TagIcon, TrainFront, RefreshCw } from 'lucide-react';
 import { FocusTag, TimerMode } from '../types';
 import { getStationByMinutes, LANDSCAPE_META } from '../data/stations';
 
@@ -12,6 +12,11 @@ interface TicketTimePopoverProps {
   activeSkinName?: string;
   activeSkinStation?: string;
   isAutoDynamicSkin?: boolean;
+  pomodoroAutoCycle: boolean;
+  shortBreakMinutes: number;
+  longBreakMinutes: number;
+  todayCompletedPomodoroCount: number;
+  onTogglePomodoroAutoCycle: () => void;
   onChangeMode: (mode: TimerMode) => void;
   onChangeMinutes: (mins: number) => void;
   onSelectTag: (tagId: string | null) => void;
@@ -31,6 +36,11 @@ export const TicketTimePopover: React.FC<TicketTimePopoverProps> = ({
   activeSkinName,
   activeSkinStation,
   isAutoDynamicSkin = true,
+  pomodoroAutoCycle,
+  shortBreakMinutes,
+  longBreakMinutes,
+  todayCompletedPomodoroCount,
+  onTogglePomodoroAutoCycle,
   onChangeMode,
   onChangeMinutes,
   onSelectTag,
@@ -41,6 +51,12 @@ export const TicketTimePopover: React.FC<TicketTimePopoverProps> = ({
   const effectiveMins = mode === 'micro' ? 5 : minutes;
   const station = getStationByMinutes(effectiveMins);
   const landscapeMeta = LANDSCAPE_META[station.landscape];
+  const cycleDotCount =
+    todayCompletedPomodoroCount === 0
+      ? 0
+      : todayCompletedPomodoroCount % 4 === 0
+        ? 4
+        : todayCompletedPomodoroCount % 4;
 
   const modeOptions: Array<{ id: TimerMode; label: string; hint: string }> = [
     { id: 'countdown', label: '倒计时', hint: '定时抵达' },
@@ -258,6 +274,63 @@ export const TicketTimePopover: React.FC<TicketTimePopoverProps> = ({
               fontSize: '13px',
             }}
           />
+        </div>
+
+        {/* Classic Pomodoro Auto-Cycle Strip */}
+        <div
+          style={{
+            padding: '9px 12px',
+            borderRadius: '13px',
+            background: pomodoroAutoCycle ? 'var(--sage-soft)' : 'var(--paper-subtle)',
+            border: `1.2px solid ${pomodoroAutoCycle ? 'var(--sage-deep)' : 'var(--paper-border)'}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink-primary)' }}>
+              经典番茄循环
+            </span>
+            <button
+              type="button"
+              className={`paper-whisper-chip ${pomodoroAutoCycle ? 'active' : ''}`}
+              style={{ padding: '3px 10px', fontSize: '11.5px' }}
+              onClick={onTogglePomodoroAutoCycle}
+            >
+              <RefreshCw size={11} />
+              <span>到点休后自动发车：{pomodoroAutoCycle ? '开' : '关'}</span>
+            </button>
+          </div>
+
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '11.5px',
+              color: 'var(--ink-secondary)',
+            }}
+            title={`今日已完成 ${todayCompletedPomodoroCount} 轮完整专注 · 短休 ${shortBreakMinutes}m / 每4轮长休 ${longBreakMinutes}m`}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }} aria-label={`当前第 ${cycleDotCount} / 4 轮`}>
+              {[0, 1, 2, 3].map((idx) => (
+                <span
+                  key={idx}
+                  style={{
+                    width: '7px',
+                    height: '7px',
+                    borderRadius: '50%',
+                    background: idx < cycleDotCount ? 'var(--sage-deep)' : 'transparent',
+                    border: `1.4px solid ${idx < cycleDotCount ? 'var(--sage-deep)' : 'var(--ink-muted)'}`,
+                  }}
+                />
+              ))}
+            </span>
+            <span className="tabular-nums">· 每4轮享{longBreakMinutes}m长休</span>
+          </div>
         </div>
 
         {/* Action Row */}

@@ -77,6 +77,9 @@ export interface AppSettings {
   bonusFishCoins: number;
   spentFishCoins: number;
   customSkins: CustomSkin[];
+  pomodoroAutoCycle: boolean;
+  shortBreakMinutes: number;
+  longBreakMinutes: number;
 }
 
 export interface ActiveTripState {
@@ -95,4 +98,20 @@ export interface ActiveTripState {
   switchedToCountup: boolean;
   extendedCount: number;
   skinId?: string;
+}
+
+export interface BreakSessionState {
+  id: string;
+  kind: 'short' | 'long';
+  plannedSec: number;
+  startedAtMs: number;
+  accumulatedSec: number;
+  lastResumedAtMs: number | null;
+  paused: boolean;
+  completedCycleIndex: number; // 本次完成后的当日番茄轮次 (1, 2, 3, 4...)
+  nextFocusMode: TimerMode;
+  nextFocusMinutes: number;
+  nextTagId: string | null;
+  nextMicroGoal: string;
+  completedNotified: boolean;
 }
