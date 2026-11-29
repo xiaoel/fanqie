@@ -25,6 +25,7 @@ interface SkinMarketViewProps {
   records: FocusSessionRecord[];
   onBackToDesk: () => void;
   onUpdateSettings: (updater: (prev: AppSettings) => AppSettings) => void;
+  onNotifyDesk?: (msg: string) => void;
 }
 
 type MarketFilter = 'all' | SkinCategory | 'custom';
@@ -68,6 +69,7 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
   records,
   onBackToDesk,
   onUpdateSettings,
+  onNotifyDesk,
 }) => {
   const [filter, setFilter] = useState<MarketFilter>('all');
   const [notice, setNotice] = useState<string | null>(null);
@@ -116,31 +118,37 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
       return;
     }
 
+    const shortTitle = skin.name.split('·')[0];
     onUpdateSettings((prev) => ({
       ...prev,
       spentFishCoins: prev.spentFishCoins + skin.cost,
       unlockedSkinIds: Array.from(new Set([...prev.unlockedSkinIds, skin.id])),
       activeSkinId: skin.id,
     }));
-    showToast(`已用 ${skin.cost} 条小鱼干兑换并换上「${skin.name}」（原白噪音保持不变）`);
+    onNotifyDesk?.(`已兑换并换上《${shortTitle}》`);
+    onBackToDesk();
   };
 
   const handleEquipVisualOnly = (skinId: string, skinName: string) => {
+    const shortTitle = skinName.split('·')[0];
     onUpdateSettings((prev) => ({
       ...prev,
       activeSkinId: skinId,
     }));
-    showToast(`已换上「${skinName}」，你当前的轻声混音保持不变。`);
+    onNotifyDesk?.(`已换上《${shortTitle}》`);
+    onBackToDesk();
   };
 
   const handleEquipWithSound = (skin: BuiltInSkin) => {
+    const shortTitle = skin.name.split('·')[0];
     const nextMix = skinMixToSoundMix(skin.recommendedMix);
     onUpdateSettings((prev) => ({
       ...prev,
       activeSkinId: skin.id,
       soundMix: nextMix,
     }));
-    showToast(`已换上「${skin.name}」并搭配推荐声景（${formatRecommendedMixLabel(skin.recommendedMix)}）`);
+    onNotifyDesk?.(`已换上《${shortTitle}》并搭配推荐声景`);
+    onBackToDesk();
   };
 
   const handleSelectImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -159,7 +167,7 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
         setCustomStation('私藏自习站');
       }
     } catch {
-      showToast('图片处理失败，请更换一张本地 JPG / PNG / WebP 图片重试。');
+      showToast('图片处理失败，请更换一张本地图片再试试。');
     } finally {
       setUploading(false);
     }
@@ -194,8 +202,8 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
     setCustomName('');
     setCustomStation('');
     setCustomSubtitle('');
-    setFilter('custom');
-    showToast(`已保存并换上自定义皮肤「${name} · ${stationName}」！`);
+    onNotifyDesk?.(`已换上《${name}》`);
+    onBackToDesk();
   };
 
   const handleDeleteCustomSkin = (skin: CustomSkin) => {
@@ -218,7 +226,7 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
 
   const filterTabs: Array<{ id: MarketFilter; label: string }> = [
     { id: 'all', label: `全部 (${BUILT_IN_SKINS.length + settings.customSkins.length})` },
-    { id: 'scenery', label: '无猫纯景' },
+    { id: 'scenery', label: '静谧风物' },
     { id: 'railway', label: '列车站台' },
     { id: 'illustrated', label: '萌宠绘本' },
     { id: 'pixel', label: '复古像素' },
@@ -258,8 +266,8 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
               <span>返回书桌</span>
             </button>
             <div>
-              <div style={{ fontSize: '11px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.08em' }}>
-                SKIN & STATION MARKET · 绘本窗景与皮肤市场
+              <div style={{ fontSize: '11.5px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.06em' }}>
+                绘本窗景与站台收藏
               </div>
               <h1 className="font-storybook-serif" style={{ margin: '1px 0 0', fontSize: '22px' }}>
                 站点与皮肤市场
@@ -361,7 +369,7 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
             ))}
           </div>
           <span style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-            声景与皮肤完全解耦：换皮肤不会强行覆盖你调好的白噪音
+            换皮肤不打乱声音：挑选新窗景时，保留你调好的白噪音
           </span>
         </div>
 
@@ -518,10 +526,10 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
                           fontSize: '11px',
                           padding: '2px 8px',
                           borderRadius: '999px',
-                          background: tg === '无猫纯景' ? 'rgba(142, 95, 61, 0.13)' : 'var(--paper-subtle)',
+                          background: tg === '静谧风物' ? 'rgba(142, 95, 61, 0.13)' : 'var(--paper-subtle)',
                           color: 'var(--wood-brown)',
                           border: '1px solid var(--paper-border)',
-                          fontWeight: tg === '无猫纯景' ? 600 : 500,
+                          fontWeight: tg === '静谧风物' ? 600 : 500,
                         }}
                       >
                         {tg}
@@ -574,10 +582,10 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
                           className="storybook-pill-secondary"
                           style={{ flex: '1 1 120px', padding: '8px 11px', fontSize: '12px' }}
                           onClick={() => handleEquipWithSound(skin)}
-                          title="同时换上此皮肤并应用推荐轻声混音"
+                          title="换上皮肤并搭配推荐声景"
                         >
                           <Volume2 size={13} />
-                          <span>皮肤 + 推荐声景</span>
+                          <span>搭配推荐声景</span>
                         </button>
                       </div>
                     )}
@@ -681,7 +689,7 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
             </h2>
           </div>
           <p style={{ margin: '0 0 14px', fontSize: '12.5px', color: 'var(--ink-secondary)' }}>
-            上传你喜欢的 16:9 绘本插画、手绘书桌或旅途照片（自动压缩至最大 1600×900 JPEG 存本地，不占云端也绝不撑爆缓存）
+            上传你喜欢的画作或旅途照片，定制一方专属窗边书桌（仅保存在本机）
           </p>
 
           <input
@@ -732,10 +740,10 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
                 <>
                   <Upload size={22} style={{ color: 'var(--wood-brown)' }} />
                   <span style={{ fontSize: '13px', fontWeight: 600 }}>
-                    {uploading ? '正在压缩画布…' : '点击选择本地图片（JPG / PNG / WebP）'}
+                    {uploading ? '正在装裱画片…' : '点击挑选本地图片'}
                   </span>
                   <span style={{ fontSize: '11.5px', color: 'var(--ink-muted)' }}>
-                    建议上方留出约 20% 浅色空间放置手写大时钟
+                    建议挑选上方留白较宽的图片，时钟会更清透
                   </span>
                 </>
               )}

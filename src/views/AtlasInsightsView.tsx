@@ -20,6 +20,7 @@ import { VintageTicketCard } from '../components/VintageTicketCard';
 interface AtlasInsightsViewProps {
   records: FocusSessionRecord[];
   tags: FocusTag[];
+  activeSkinId: string;
   customSkins?: CustomSkin[];
   onBackToDesk: () => void;
   onUpdateRecord: (id: string, patch: Partial<Pick<FocusSessionRecord, 'tagId' | 'note'>>) => void;
@@ -31,6 +32,7 @@ type PeriodFilter = 'all' | 'week' | 'month' | 'today';
 export const AtlasInsightsView: React.FC<AtlasInsightsViewProps> = ({
   records,
   tags,
+  activeSkinId,
   customSkins = [],
   onBackToDesk,
   onUpdateRecord,
@@ -145,8 +147,8 @@ export const AtlasInsightsView: React.FC<AtlasInsightsViewProps> = ({
               <span>合上手账 · 返回书桌</span>
             </button>
             <div>
-              <div style={{ fontSize: '11px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.08em' }}>
-                SKETCHBOOK ATLAS · 手账足迹与复盘簿
+              <div style={{ fontSize: '11.5px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.06em' }}>
+                手账足迹与复盘簿
               </div>
               <h1 className="font-storybook-serif" style={{ margin: '1px 0 0', fontSize: '22px' }}>
                 夜行慢车里程手账
@@ -233,8 +235,8 @@ export const AtlasInsightsView: React.FC<AtlasInsightsViewProps> = ({
           }}
         >
           <div className="paper-sheet-card" style={{ padding: '18px' }}>
-            <div style={{ fontSize: '11.5px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.08em' }}>
-              SUBJECT BREAKDOWN · 科目分布统计
+            <div style={{ fontSize: '11.5px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.06em' }}>
+              科目分布统计
             </div>
             <div className="font-storybook-serif" style={{ fontSize: '16px', fontWeight: 700, marginTop: '2px', marginBottom: '16px' }}>
               时间流向环图与占比
@@ -294,7 +296,12 @@ export const AtlasInsightsView: React.FC<AtlasInsightsViewProps> = ({
             )}
           </div>
 
-          <SharePosterCard records={records} tags={tags} />
+          <SharePosterCard
+            records={records}
+            tags={tags}
+            activeSkinId={activeSkinId}
+            customSkins={customSkins}
+          />
         </div>
 
         {/* 4. Historical Ticket Collection Archive (AC-08: Post-edit tags/notes & delete dirty records) */}
@@ -310,11 +317,11 @@ export const AtlasInsightsView: React.FC<AtlasInsightsViewProps> = ({
             }}
           >
             <div>
-              <div style={{ fontSize: '11.5px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.08em' }}>
-                TICKET ARCHIVE · 车票收藏册与容错编辑
+              <div style={{ fontSize: '11.5px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.06em' }}>
+                车票收藏册 · 点按可补写复盘
               </div>
               <div className="font-storybook-serif" style={{ fontSize: '16px', fontWeight: 700, marginTop: '2px' }}>
-                历史车票记录（支持随时修改标签、补写复盘与删除异常记录）
+                历史车票记录（支持随时修改标签、补写复盘与删除误记）
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: 'var(--ink-muted)' }}>
@@ -324,8 +331,10 @@ export const AtlasInsightsView: React.FC<AtlasInsightsViewProps> = ({
           </div>
 
           {filteredRecords.length === 0 ? (
-            <div style={{ padding: '24px 12px', textAlign: 'center', color: 'var(--ink-muted)', fontSize: '13.5px' }}>
-              暂无历史车票。
+            <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--ink-muted)', fontSize: '13.5px' }}>
+              {records.length === 0
+                ? '尚无车票收藏，回书桌开启第一班慢车吧。'
+                : '当前统计周期暂无车票记录，可切换「全部旅程」查看全部收藏。'}
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '14px' }}>

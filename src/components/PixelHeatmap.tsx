@@ -97,8 +97,8 @@ export const PixelHeatmap: React.FC<PixelHeatmapProps> = ({ records }) => {
         }}
       >
         <div>
-          <div style={{ fontSize: '11.5px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.08em' }}>
-            PIXEL LAMP CALENDAR · 像素手账点灯图
+          <div style={{ fontSize: '11.5px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.06em' }}>
+            20 周夜车点灯图
           </div>
           <div className="font-storybook-serif" style={{ fontSize: '16px', fontWeight: 700, marginTop: '2px' }}>
             近 20 周夜车点灯记录

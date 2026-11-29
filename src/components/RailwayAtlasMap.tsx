@@ -58,8 +58,8 @@ export const RailwayAtlasMap: React.FC<RailwayAtlasMapProps> = ({ records }) => 
         }}
       >
         <div>
-          <div style={{ fontSize: '11.5px', color: 'var(--wood-brown)', letterSpacing: '0.1em', fontWeight: 600 }}>
-            WATERCOLOR RAILWAY ATLAS · 手绘水彩旅行路线图
+          <div style={{ fontSize: '11.5px', color: 'var(--wood-brown)', letterSpacing: '0.06em', fontWeight: 600 }}>
+            手绘水彩旅行路线图
           </div>
           <h3 className="font-storybook-serif" style={{ margin: '2px 0 0', fontSize: '19px', color: 'var(--ink-primary)' }}>
             跨夜慢车全线里程碑

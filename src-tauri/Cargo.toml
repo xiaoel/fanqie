@@ -1,6 +1,6 @@
 [package]
 name = "night-train-focus"
-version = "2.0.3"
+version = "2.0.4"
 description = "NightTrain 夜行慢车 — 绘本窗边心流伴侣"
 authors = ["xiaoel"]
 edition = "2021"

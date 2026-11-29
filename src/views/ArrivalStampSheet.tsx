@@ -76,8 +76,8 @@ export const ArrivalStampSheet: React.FC<ArrivalStampSheetProps> = ({
               margin: '0 auto 9px',
             }}
           />
-          <div style={{ fontSize: '11.5px', color: 'var(--wax-red)', fontWeight: 700, letterSpacing: '0.1em' }}>
-            ARRIVAL & STAMP · 抵达纪念盖章
+          <div style={{ fontSize: '11.5px', color: 'var(--wax-red)', fontWeight: 700, letterSpacing: '0.08em' }}>
+            抵达纪念盖章
           </div>
           <h2 className="font-storybook-serif" style={{ margin: '3px 0 0', fontSize: '20px' }}>
             {draftRecord.completedFull ? '辛苦了，欢迎抵达这一站' : '已为你妥善收存本次行驶里程'}

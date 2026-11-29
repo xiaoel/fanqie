@@ -8,7 +8,6 @@ import {
   Moon,
   Sun,
   Lamp,
-  Gauge,
   Plus,
   Trash2,
   Download,
@@ -155,13 +154,13 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
           settings?: Partial<AppSettings>;
         };
         if (!Array.isArray(parsed.records)) {
-          showToast('备份文件格式不正确：缺少 records 数组。');
+          showToast('备份文件格式不对，请换一个正确的备份文件试试。');
           return;
         }
         onImportData(parsed.records, parsed.settings);
         showToast(`已成功恢复 ${parsed.records.length} 条历史车票数据！`);
       } catch {
-        showToast('JSON 解析失败，请确认导入的是夜行慢车备份文件。');
+        showToast('读取失败，请确认选择的是夜行慢车导出的备份文件。');
       }
     };
     reader.readAsText(file);
@@ -195,8 +194,8 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
               <span>返回窗边书桌</span>
             </button>
             <div>
-              <div style={{ fontSize: '11px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.08em' }}>
-                WORKSHOP & AMBIENCE · 轻声工坊与车厢配置
+              <div style={{ fontSize: '11.5px', color: 'var(--wood-brown)', fontWeight: 600, letterSpacing: '0.06em' }}>
+                轻声混音与车厢偏好
               </div>
               <h1 className="font-storybook-serif" style={{ margin: '1px 0 0', fontSize: '22px' }}>
                 定制你的夜行慢车
@@ -235,7 +234,7 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
                   轻声混音 & 图书馆防社死
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
-                  纯 Web Audio 离线合成，零拼接咔哒声、零外放社死风险
+                  本机自然合成轻声，柔和耐听，不必担心外放尴尬
                 </div>
               </div>
             </div>
@@ -288,7 +287,7 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
           >
             {[
               { key: 'rails' as const, label: '铁轨节奏', desc: '低频柔和铁轨枕木律动' },
-              { key: 'rain' as const, label: '雨打车窗', desc: '绵密粉红噪声（专注时窗面同步轻飘雨丝）' },
+              { key: 'rain' as const, label: '雨打车窗', desc: '细密窗前夜雨，伴随窗面轻轻落雨' },
               { key: 'fireplace' as const, label: '温暖壁炉', desc: '暖炉微响与柔和木柴噼啪声' },
             ].map((item) => (
               <div key={item.key}>
@@ -580,34 +579,6 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
               <span className="paper-switch-knob" />
             </button>
           </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', paddingTop: '12px', borderTop: '1px dashed var(--paper-border)', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Gauge size={17} style={{ color: 'var(--wax-red)' }} />
-              <div>
-                <div style={{ fontSize: '14px', fontWeight: 500 }}>时间演示倍速（1x / 60x）</div>
-                <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
-                  60x 模式下 1 秒 = 1 分钟，便于快速体验到站延时与盖章车票
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: '6px' }}>
-              <button
-                type="button"
-                className={`paper-whisper-chip tabular-nums ${settings.demoSpeed === 1 ? 'active' : ''}`}
-                onClick={() => onUpdateSettings((prev) => ({ ...prev, demoSpeed: 1 }))}
-              >
-                1x 实速
-              </button>
-              <button
-                type="button"
-                className={`paper-whisper-chip tabular-nums ${settings.demoSpeed === 60 ? 'active' : ''}`}
-                onClick={() => onUpdateSettings((prev) => ({ ...prev, demoSpeed: 60 }))}
-              >
-                60x 演示
-              </button>
-            </div>
-          </div>
         </section>
 
         {/* 4. Custom Subject Tags Manager */}
@@ -685,10 +656,10 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
         {/* 5. Backup, Import & Reset */}
         <section className="paper-sheet-card" style={{ padding: '18px' }}>
           <div className="font-storybook-serif" style={{ fontSize: '16px', fontWeight: 700, marginBottom: '4px' }}>
-            手账数据备份与恢复
+            手账记录备份与恢复
           </div>
           <div style={{ fontSize: '12.5px', color: 'var(--ink-secondary)', marginBottom: '13px' }}>
-            所有车票均实时写入本地存储（当前 <strong className="tabular-nums">{records.length}</strong> 条记录），支持 JSON 无损导入导出。
+            所有车票均保存在本机（当前 <strong className="tabular-nums">{records.length}</strong> 条记录），可随时导出备份或导入恢复。
           </div>
 
           <input ref={fileInputRef} type="file" accept="application/json" onChange={handleImportFile} style={{ display: 'none' }} />
@@ -696,12 +667,12 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
           <div style={{ display: 'flex', gap: '9px', flexWrap: 'wrap' }}>
             <button type="button" className="storybook-pill-secondary" style={{ padding: '8px 14px', fontSize: '13px' }} onClick={handleExportJson}>
               <Download size={14} />
-              <span>导出 JSON 备份</span>
+              <span>导出旅程备份</span>
             </button>
 
             <button type="button" className="storybook-pill-secondary" style={{ padding: '8px 14px', fontSize: '13px' }} onClick={() => fileInputRef.current?.click()}>
               <Upload size={14} />
-              <span>导入 JSON 恢复</span>
+              <span>导入备份恢复</span>
             </button>
 
             <button
@@ -710,11 +681,11 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
               style={{ padding: '8px 14px', fontSize: '13px' }}
               onClick={() => {
                 onResetSampleData();
-                showToast('已重置为预置演示数据与默认暖纸车厢配置。');
+                showToast('已加载示例手账，可前往手账足迹预览完整图表与车票效果。');
               }}
             >
               <RotateCcw size={14} />
-              <span>恢复示例数据</span>
+              <span>体验示例手账</span>
             </button>
 
             {confirmClear ? (

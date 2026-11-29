@@ -50,7 +50,7 @@ export const STATIONS: Station[] = [
     minMinutes: 5,
     maxMinutes: 14,
     kmPerMinute: 1.4,
-    ticketGrade: '微启动短途票',
+    ticketGrade: '轻松起跑短途票',
     badgeType: 'lantern',
     stampQuote: '迈出第一步，列车就已经驶离站台。',
     mapX: 165,

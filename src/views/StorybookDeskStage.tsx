@@ -16,7 +16,6 @@ import {
   Compass,
   TicketCheck,
   LogOut,
-  Gauge,
   Moon,
   Sun,
   Users,
@@ -725,7 +724,7 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
     const actual = await setWindowAlwaysOnTop(next);
     setIsPinned(actual);
     if (!isDesktopRuntime()) {
-      showWebHint('网页端预览态 · 桌面软件中支持系统级窗口置顶');
+      showWebHint('在桌面客户端中可启用系统级窗口置顶');
     }
   }, [isPinned, showWebHint]);
 
@@ -842,41 +841,12 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
     showCatBubble(pool[Math.floor(Math.random() * pool.length)], false, 7000);
   };
 
-  const handleSimulateAway = () => {
-    setAwayBanner({ type: 'over30', awaySec: 42 });
-    showCatBubble(
-      SPICY_AWAY_LINES[Math.floor(Math.random() * SPICY_AWAY_LINES.length)],
-      true,
-      9000
-    );
-  };
-
   const handleMixChange = (key: keyof SoundMix, value: number) => {
     onUpdateSettings((prev) => ({
       ...prev,
       librarySilent: value > 0 && prev.librarySilent ? false : prev.librarySilent,
       soundMix: { ...prev.soundMix, [key]: value },
     }));
-  };
-
-  const handleToggleDemoSpeed = () => {
-    if (activeTrip) {
-      const nowElapsed = computeCurrentElapsed(activeTrip, settings.demoSpeed);
-      onUpdateTrip((prev) => ({
-        ...prev,
-        accumulatedSec: nowElapsed,
-        lastResumedAtMs: prev.paused ? null : Date.now(),
-      }));
-    }
-    if (activeBreak) {
-      const nowBreakElapsed = computeBreakElapsed(activeBreak, settings.demoSpeed);
-      onUpdateBreak((prev) => ({
-        ...prev,
-        accumulatedSec: nowBreakElapsed,
-        lastResumedAtMs: prev.paused ? null : Date.now(),
-      }));
-    }
-    onUpdateSettings((prev) => ({ ...prev, demoSpeed: prev.demoSpeed === 1 ? 60 : 1 }));
   };
 
   // Clock headline strings
@@ -1307,7 +1277,7 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
         {!isDesktop && !isCompactViewport && (
           <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'center' }}>
             <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
-              迷你陪伴小窗预览（340×224）· 桌面端支持系统级悬浮置顶与自由拖拽
+              迷你陪伴小窗 · 桌面版可自由拖拽并悬浮置顶
             </div>
             {webPinHint && (
               <div
@@ -1378,8 +1348,8 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
 
           {/* Right: Calm Giant Handwritten Clock & Goal */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center', textAlign: 'center' }}>
-            <div style={{ fontSize: '12px', color: 'var(--wood-brown)', letterSpacing: '0.14em', fontWeight: 600 }}>
-              STANDBY · 桌面摆件模式 · {activeSkinMeta.isAutoDynamic ? landscapeMeta.label : activeSkinMeta.name}
+            <div style={{ fontSize: '12px', color: 'var(--wood-brown)', letterSpacing: '0.12em', fontWeight: 600 }}>
+              桌面摆件 · {activeSkinMeta.isAutoDynamic ? landscapeMeta.label : activeSkinMeta.name}
             </div>
             <button
               type="button"
@@ -1527,16 +1497,6 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
 
       <button
         type="button"
-        className={`paper-whisper-chip tabular-nums ${settings.demoSpeed === 60 ? 'active' : ''}`}
-        onClick={handleToggleDemoSpeed}
-        title="切换 1x 实速 / 60x 演示倍速"
-      >
-        <Gauge size={12} />
-        <span>{settings.demoSpeed === 60 ? '60x 演示' : '1x'}</span>
-      </button>
-
-      <button
-        type="button"
         className="paper-whisper-chip"
         onClick={() =>
           onUpdateSettings((prev) => ({ ...prev, theme: prev.theme === 'paper' ? 'night' : 'paper' }))
@@ -1551,7 +1511,7 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
         type="button"
         className={`paper-whisper-chip ${isPinned ? 'pinned' : ''}`}
         onClick={() => void handleTogglePin()}
-        title={isPinned ? '取消窗口置顶' : '窗口置顶（Always on Top）'}
+        title={isPinned ? '取消窗口置顶' : '窗口置顶'}
       >
         <Pin size={12} />
         <span>{isPinned ? '已置顶' : '置顶'}</span>
@@ -1561,7 +1521,7 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
         type="button"
         className="paper-whisper-chip"
         onClick={() => void handleEnterMini()}
-        title="一键切换为 340×224 迷你陪伴小窗"
+        title="切换为迷你陪伴小窗"
       >
         <Minimize2 size={12} />
         <span>小窗</span>
@@ -1723,8 +1683,8 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
             <span>
               {mode === 'countup'
                 ? activeSkinMeta.isAutoDynamic
-                  ? '盲盒探索 · 按实际时长解锁站点'
-                  : `${activeSkinMeta.stationName} · 盲盒自由探索`
+                  ? '随心探索 · 按实际时长点亮车站'
+                  : `${activeSkinMeta.stationName} · 随心自由探索`
                 : activeSkinMeta.isAutoDynamic
                   ? `${landscapeMeta.label} · 驶向 ${effectiveStationName}`
                   : `${activeSkinMeta.name.split('·')[0]} · 停靠 ${effectiveStationName}`}
@@ -1884,7 +1844,7 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
                 onClick={() => guardLocked(() => setStandByMode(true))}
               >
                 <Monitor size={12.5} />
-                <span>StandBy</span>
+                <span>摆件</span>
               </button>
 
               <button
@@ -2069,7 +2029,11 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
             whiteSpace: 'nowrap',
           }}
         >
-          <Coffee size={14} style={{ color: 'var(--sage-deep)' }} />
+          {isBreaking ? (
+            <Coffee size={14} style={{ color: 'var(--sage-deep)' }} />
+          ) : (
+            <Sparkles size={14} style={{ color: 'var(--sage-deep)' }} />
+          )}
           <span>{deskToast}</span>
         </div>
       )}
@@ -2122,8 +2086,8 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
             <ShieldAlert size={15} style={{ color: awayBanner.type === 'over30' ? 'var(--wax-red)' : 'var(--sage-deep)', flexShrink: 0 }} />
             <span>
               {awayBanner.type === 'grace'
-                ? `30s 切出无责缓冲生效（离开 ${awayBanner.awaySec}s），心流未中断。`
-                : `检测到离开车厢 ${awayBanner.awaySec}s（已留存 ${currentKm} km，绝不清零）。`}
+                ? '暂离未超过 30 秒，不算分心，继续安心专注吧。'
+                : `刚才暂离了 ${awayBanner.awaySec} 秒，已行 ${currentKm} km 里程为你好好留着。`}
             </span>
           </div>
           {awayBanner.type === 'over30' && (
@@ -2546,16 +2510,6 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
                 >
                   切为{settings.catPersonality === 'calm' ? '毒舌系' : '治愈系'}
                 </button>
-                {isFocusing && settings.catPersonality === 'spicy' && (
-                  <button
-                    type="button"
-                    className="paper-whisper-chip"
-                    style={{ padding: '2px 8px', fontSize: '10.5px', color: 'var(--wax-red)' }}
-                    onClick={handleSimulateAway}
-                  >
-                    模拟摸鱼
-                  </button>
-                )}
               </div>
             </div>
           </div>

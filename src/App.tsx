@@ -112,7 +112,7 @@ export const App: React.FC = () => {
     return () => window.clearInterval(t);
   }, []);
 
-  const showDeskToast = useCallback((message: string) => {
+  const showDeskToast = useCallback((message: string, durationMs = 4400) => {
     setDeskToast(message);
     if (deskToastTimerRef.current !== null) {
       window.clearTimeout(deskToastTimerRef.current);
@@ -120,7 +120,7 @@ export const App: React.FC = () => {
     deskToastTimerRef.current = window.setTimeout(() => {
       setDeskToast(null);
       deskToastTimerRef.current = null;
-    }, 4400);
+    }, durationMs);
   }, []);
 
   const todaySeconds = useMemo(() => getTodayFocusSeconds(records), [records]);
@@ -458,6 +458,7 @@ export const App: React.FC = () => {
           records={records}
           onBackToDesk={() => setActiveSurface('station')}
           onUpdateSettings={setSettings}
+          onNotifyDesk={(msg) => showDeskToast(msg, 2500)}
         />
       )}
 
@@ -465,6 +466,7 @@ export const App: React.FC = () => {
         <AtlasInsightsView
           records={records}
           tags={settings.tags}
+          activeSkinId={settings.activeSkinId}
           customSkins={settings.customSkins}
           onBackToDesk={() => setActiveSurface('station')}
           onUpdateRecord={handleUpdateRecord}

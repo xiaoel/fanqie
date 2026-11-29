@@ -60,8 +60,8 @@ export const TicketTimePopover: React.FC<TicketTimePopoverProps> = ({
 
   const modeOptions: Array<{ id: TimerMode; label: string; hint: string }> = [
     { id: 'countdown', label: '倒计时', hint: '定时抵达' },
-    { id: 'countup', label: '正计时', hint: '盲盒探索' },
-    { id: 'micro', label: '微启动', hint: '先坐5m' },
+    { id: 'countup', label: '正计时', hint: '随心探索' },
+    { id: 'micro', label: '先坐5分钟', hint: '轻松开局' },
   ];
 
   return (
@@ -213,8 +213,8 @@ export const TicketTimePopover: React.FC<TicketTimePopoverProps> = ({
             }}
           >
             {mode === 'countup'
-              ? '正计时盲盒模式：无预设倒计时压力，下车时按实际专注时长自动点亮对应车站。'
-              : '破冰微启动：先安心坐 5 分钟驶离站台，到点不断电，可顺滑延时或转正计时继续。'}
+              ? '随心正计时：不设倒计时压力，下车时按实际专注时长为你点亮车站。'
+              : '先坐 5 分钟：轻轻迈出第一步，到点后可继续延长或随时结束。'}
           </div>
         )}
 

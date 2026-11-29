@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
   ACTIVE_TRIP: 'nighttrain_active_trip_v1',
   ACTIVE_BREAK: 'nighttrain_active_break_v1',
   SEEDED: 'nighttrain_seeded_v1',
+  CLEANED_LEGACY_SEEDS: 'nighttrain_seed_migrated_v204',
 };
 
 export const DEFAULT_FREE_SKIN_IDS = ['nighttrain-auto', 'cloud-flight', 'alpine-camp'];
@@ -59,19 +60,19 @@ export function generateSeedRecords(): FocusSessionRecord[] {
     goal: string;
     note: string;
   }> = [
-    { daysAgo: 0, hour: 10, mins: 45, tagId: 'tag-code', mode: 'countdown', goal: '完成状态机重构', note: '车厢很安静，一口气写完了核心逻辑。' },
-    { daysAgo: 0, hour: 15, mins: 30, tagId: 'tag-english', mode: 'countdown', goal: '真题阅读两篇', note: '长难句拆解顺了很多，没怎么看手机。' },
+    { daysAgo: 0, hour: 10, mins: 45, tagId: 'tag-code', mode: 'countdown', goal: '整理季度工作汇报', note: '车厢很安静，一口气理清了核心思路。' },
+    { daysAgo: 0, hour: 15, mins: 30, tagId: 'tag-english', mode: 'countdown', goal: '英语真题阅读两篇', note: '长难句拆解顺了很多，没怎么看手机。' },
     { daysAgo: 1, hour: 21, mins: 65, tagId: 'tag-writing', mode: 'countdown', goal: '文献综述第三节', note: '雪山隧道风景很治浮躁，不知不觉延时了10分钟。' },
     { daysAgo: 1, hour: 14, mins: 25, tagId: 'tag-reading', mode: 'countdown', goal: '读完设计心理学第4章', note: '做了三页手写批注。' },
-    { daysAgo: 2, hour: 20, mins: 90, tagId: 'tag-code', mode: 'countup', goal: '盲盒探索：调试动画性能', note: '正计时没有压迫感，居然一路坐到了潮汐长堤！' },
-    { daysAgo: 3, hour: 9, mins: 20, tagId: 'tag-english', mode: 'micro', goal: '先坐5分钟背单词', note: '本来不想学，微启动后顺势多坐了15分钟。' },
-    { daysAgo: 4, hour: 22, mins: 50, tagId: 'tag-sketch', mode: 'countdown', goal: '绘制车票印章草图', note: '壁炉声+雨声太催进入心流了。' },
-    { daysAgo: 6, hour: 19, mins: 40, tagId: 'tag-writing', mode: 'countdown', goal: '梳理开题提纲', note: '列清了四个实验对照组。' },
-    { daysAgo: 7, hour: 21, mins: 110, tagId: 'tag-code', mode: 'countdown', goal: '全链路联调与测试', note: '第一次抵达破晓海湾，超有成就感。' },
-    { daysAgo: 9, hour: 16, mins: 35, tagId: 'tag-reading', mode: 'countdown', goal: '精读产品设计案例', note: '摘录了几条减法原则。' },
+    { daysAgo: 2, hour: 20, mins: 90, tagId: 'tag-sketch', mode: 'countup', goal: '临摹水彩风景习作', note: '正计时没有压迫感，居然一路坐到了潮汐长堤！' },
+    { daysAgo: 3, hour: 9, mins: 20, tagId: 'tag-english', mode: 'micro', goal: '先坐5分钟背单词', note: '本来不想学，坐下来后顺势多学了15分钟。' },
+    { daysAgo: 4, hour: 22, mins: 50, tagId: 'tag-sketch', mode: 'countdown', goal: '绘制旅行手账插图', note: '壁炉声+雨声太催进入心流了。' },
+    { daysAgo: 6, hour: 19, mins: 40, tagId: 'tag-writing', mode: 'countdown', goal: '梳理开题提纲', note: '列清了四个章节的推进重点。' },
+    { daysAgo: 7, hour: 21, mins: 110, tagId: 'tag-code', mode: 'countdown', goal: '复盘本周读书笔记', note: '第一次抵达破晓海湾，超有成就感。' },
+    { daysAgo: 9, hour: 16, mins: 35, tagId: 'tag-reading', mode: 'countdown', goal: '精读产品设计案例', note: '摘录了几条很受启发的好句子。' },
     { daysAgo: 11, hour: 20, mins: 45, tagId: 'tag-english', mode: 'countdown', goal: '整理作文模板', note: '' },
-    { daysAgo: 14, hour: 21, mins: 60, tagId: 'tag-code', mode: 'countdown', goal: '编写本地离线缓存', note: '测试断网也能秒开。' },
-    { daysAgo: 18, hour: 15, mins: 25, tagId: 'tag-sketch', mode: 'countdown', goal: '配色实验与暗色对比度', note: '暖琥珀配深靛蓝确实护眼。' },
+    { daysAgo: 14, hour: 21, mins: 60, tagId: 'tag-writing', mode: 'countdown', goal: '撰写月度复盘总结', note: '把琐碎待办一件件划掉真踏实。' },
+    { daysAgo: 18, hour: 15, mins: 25, tagId: 'tag-sketch', mode: 'countdown', goal: '手绘明信片配色练习', note: '暖暖的纸感色系看着很舒心。' },
     { daysAgo: 22, hour: 20, mins: 75, tagId: 'tag-writing', mode: 'countup', goal: '自由探索整理思路', note: '在冰川观星台下车，心静下来了。' },
     { daysAgo: 28, hour: 11, mins: 30, tagId: 'tag-reading', mode: 'countdown', goal: '重读旧笔记', note: '温故知新。' },
     { daysAgo: 35, hour: 19, mins: 45, tagId: 'tag-english', mode: 'countdown', goal: '听力精听训练', note: '图书馆静音模式太稳了。' },
@@ -193,14 +194,32 @@ export function loadRecords(): FocusSessionRecord[] {
     const seeded = localStorage.getItem(STORAGE_KEYS.SEEDED);
     const raw = localStorage.getItem(STORAGE_KEYS.RECORDS);
     if (!raw && !seeded) {
-      const seeds = generateSeedRecords();
-      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(seeds));
+      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify([]));
       localStorage.setItem(STORAGE_KEYS.SEEDED, '1');
-      return seeds;
+      localStorage.setItem(STORAGE_KEYS.CLEANED_LEGACY_SEEDS, '1');
+      return [];
     }
-    if (!raw) return [];
+    if (!raw) {
+      if (!localStorage.getItem(STORAGE_KEYS.CLEANED_LEGACY_SEEDS)) {
+        localStorage.setItem(STORAGE_KEYS.CLEANED_LEGACY_SEEDS, '1');
+      }
+      return [];
+    }
     const parsed = JSON.parse(raw) as FocusSessionRecord[];
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+
+    if (!localStorage.getItem(STORAGE_KEYS.CLEANED_LEGACY_SEEDS)) {
+      const cleaned = parsed.filter(
+        (r) => !(typeof r?.id === 'string' && r.id.startsWith('seed-'))
+      );
+      if (cleaned.length !== parsed.length) {
+        localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(cleaned));
+      }
+      localStorage.setItem(STORAGE_KEYS.CLEANED_LEGACY_SEEDS, '1');
+      return cleaned;
+    }
+
+    return parsed;
   } catch {
     return [];
   }
