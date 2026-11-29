@@ -9,6 +9,7 @@ import {
   Lock,
   Fish,
   ImagePlus,
+  Coffee,
 } from 'lucide-react';
 import { AppSettings, CustomSkin, FocusSessionRecord } from '../types';
 import {
@@ -19,6 +20,7 @@ import {
   skinMixToSoundMix,
 } from '../data/skins';
 import { getFishCoinBalance } from '../utils/storage';
+import { SupportTipModal } from '../components/SupportTipModal';
 
 interface SkinMarketViewProps {
   settings: AppSettings;
@@ -73,6 +75,7 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
 }) => {
   const [filter, setFilter] = useState<MarketFilter>('all');
   const [notice, setNotice] = useState<string | null>(null);
+  const [showSupportModal, setShowSupportModal] = useState(false);
 
   // Custom local skin upload form state
   const [customPreviewUrl, setCustomPreviewUrl] = useState<string | null>(null);
@@ -333,6 +336,21 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
                 />
               </button>
             </div>
+            <button
+              type="button"
+              className="paper-whisper-chip"
+              style={{
+                padding: '6px 13px',
+                borderColor: 'rgba(142, 95, 61, 0.36)',
+                background: 'rgba(252, 248, 238, 0.92)',
+                color: 'var(--wood-brown)',
+                fontWeight: 600,
+              }}
+              onClick={() => setShowSupportModal(true)}
+            >
+              <Coffee size={13.5} style={{ color: 'var(--wax-red)' }} />
+              <span>请作者喝茶</span>
+            </button>
           </div>
         </header>
 
@@ -844,6 +862,7 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
           </form>
         </section>
       </div>
+      {showSupportModal && <SupportTipModal onClose={() => setShowSupportModal(false)} />}
     </div>
   );
 };

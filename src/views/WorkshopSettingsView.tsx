@@ -17,9 +17,11 @@ import {
   ShieldCheck,
   Coffee,
   RefreshCw,
+  Heart,
 } from 'lucide-react';
 import { AppSettings, FocusSessionRecord, SoundMix } from '../types';
 import { audioEngine } from '../utils/audioEngine';
+import { SupportTipModal } from '../components/SupportTipModal';
 
 interface WorkshopSettingsViewProps {
   settings: AppSettings;
@@ -47,6 +49,7 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
   const [newTagColor, setNewTagColor] = useState(TAG_SWATCHES[0]);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showSupportModal, setShowSupportModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -719,7 +722,80 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
             )}
           </div>
         </section>
+
+        {/* 6. About & Voluntary Tea Support */}
+        <section
+          className="paper-sheet-card"
+          style={{
+            padding: '18px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '18px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ flex: '1 1 280px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+              <Coffee size={17} style={{ color: 'var(--wax-red)' }} />
+              <span className="font-storybook-serif" style={{ fontSize: '16px', fontWeight: 700 }}>
+                关于与赞赏 · 请夜行慢车喝杯热茶
+              </span>
+            </div>
+            <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--ink-secondary)', lineHeight: 1.65 }}>
+              《夜行慢车》坚持零广告、不打扰、不内卷的陪伴初衷，所有核心专注功能与皮肤均可通过攒小鱼干免费解锁使用。如果这段窗边旅程曾帮你安静做完一件事，欢迎随喜请作者喝杯热茶，支持后续持续打磨更多温柔窗景。
+            </p>
+            <div style={{ paddingTop: '2px' }}>
+              <button
+                type="button"
+                className="storybook-pill-secondary"
+                style={{ padding: '8px 15px', fontSize: '13px', borderColor: 'rgba(142, 95, 61, 0.45)' }}
+                onClick={() => setShowSupportModal(true)}
+              >
+                <Heart size={13.5} style={{ color: 'var(--wax-red)' }} />
+                <span>打开赞赏二维码</span>
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowSupportModal(true)}
+            title="点击放大查看微信赞赏二维码"
+            aria-label="点击放大查看微信赞赏二维码"
+            style={{
+              padding: '7px',
+              borderRadius: '14px',
+              border: '1.5px solid var(--paper-border)',
+              background: '#fff',
+              cursor: 'pointer',
+              boxShadow: 'var(--shadow-soft)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '5px',
+              flexShrink: 0,
+            }}
+          >
+            <img
+              src="/art/support_qr.jpg"
+              alt="微信赞赏二维码缩略图"
+              draggable={false}
+              style={{
+                width: '96px',
+                height: 'auto',
+                objectFit: 'contain',
+                borderRadius: '8px',
+                display: 'block',
+                background: '#fff',
+              }}
+            />
+            <span style={{ fontSize: '10.5px', color: 'var(--ink-muted)' }}>点按放大扫码</span>
+          </button>
+        </section>
       </div>
+
+      {showSupportModal && <SupportTipModal onClose={() => setShowSupportModal(false)} />}
     </div>
   );
 };
