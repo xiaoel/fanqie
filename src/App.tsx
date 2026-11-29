@@ -8,6 +8,7 @@ import {
   TimerMode,
 } from './types';
 import {
+  DEFAULT_FREE_SKIN_IDS,
   DEFAULT_SETTINGS,
   createNextTicketNo,
   generateSeedRecords,
@@ -374,8 +375,8 @@ export const App: React.FC = () => {
           ...(importedSettings.soundMix ?? {}),
         },
         unlockedSkinIds: Array.isArray(importedSettings.unlockedSkinIds)
-          ? Array.from(new Set(['nighttrain-auto', ...importedSettings.unlockedSkinIds]))
-          : prev.unlockedSkinIds,
+          ? Array.from(new Set([...DEFAULT_FREE_SKIN_IDS, ...importedSettings.unlockedSkinIds]))
+          : Array.from(new Set([...DEFAULT_FREE_SKIN_IDS, ...prev.unlockedSkinIds])),
         customSkins: Array.isArray(importedSettings.customSkins)
           ? importedSettings.customSkins
           : prev.customSkins,

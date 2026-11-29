@@ -218,8 +218,9 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
 
   const filterTabs: Array<{ id: MarketFilter; label: string }> = [
     { id: 'all', label: `全部 (${BUILT_IN_SKINS.length + settings.customSkins.length})` },
+    { id: 'scenery', label: '无猫纯景' },
     { id: 'railway', label: '列车站台' },
-    { id: 'illustrated', label: '治愈绘本' },
+    { id: 'illustrated', label: '萌宠绘本' },
     { id: 'pixel', label: '复古像素' },
     { id: 'custom', label: `我的导入 (${settings.customSkins.length})` },
   ];
@@ -458,23 +459,26 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
                         right: '10px',
                         padding: '3px 9px',
                         borderRadius: '999px',
-                        background: isOwned
-                          ? 'rgba(120, 153, 113, 0.92)'
-                          : settings.unlockAllSkinsPreview
-                            ? 'rgba(212, 138, 69, 0.92)'
-                            : 'rgba(44, 48, 61, 0.82)',
+                        background:
+                          skin.cost === 0
+                            ? 'rgba(120, 153, 113, 0.94)'
+                            : isOwned
+                              ? 'rgba(142, 95, 61, 0.9)'
+                              : settings.unlockAllSkinsPreview
+                                ? 'rgba(212, 138, 69, 0.92)'
+                                : 'rgba(44, 48, 61, 0.82)',
                         color: '#FAF4E8',
                         fontSize: '11px',
                         fontWeight: 600,
                       }}
                     >
-                      {isOwned
-                        ? skin.cost === 0
-                          ? '免费默认'
-                          : '已拥有'
-                        : settings.unlockAllSkinsPreview
-                          ? '限免体验中'
-                          : `${skin.cost} 小鱼干`}
+                      {skin.cost === 0
+                        ? '免费可用'
+                        : isOwned
+                          ? '已拥有'
+                          : settings.unlockAllSkinsPreview
+                            ? '限免体验中'
+                            : `${skin.cost} 小鱼干`}
                     </span>
                   )}
                 </div>
@@ -492,6 +496,21 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
 
                   {/* Tags & Recommended Soundscape */}
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {skin.cost === 0 && (
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          background: 'var(--sage-soft)',
+                          color: 'var(--sage-clock)',
+                          border: '1px solid var(--sage-deep)',
+                          fontWeight: 600,
+                        }}
+                      >
+                        免费可用
+                      </span>
+                    )}
                     {skin.tags.map((tg) => (
                       <span
                         key={tg}
@@ -499,9 +518,10 @@ export const SkinMarketView: React.FC<SkinMarketViewProps> = ({
                           fontSize: '11px',
                           padding: '2px 8px',
                           borderRadius: '999px',
-                          background: 'var(--paper-subtle)',
+                          background: tg === '无猫纯景' ? 'rgba(142, 95, 61, 0.13)' : 'var(--paper-subtle)',
                           color: 'var(--wood-brown)',
                           border: '1px solid var(--paper-border)',
+                          fontWeight: tg === '无猫纯景' ? 600 : 500,
                         }}
                       >
                         {tg}

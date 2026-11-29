@@ -933,7 +933,7 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
             : activeBreak.paused
               ? '茶歇已暂停 · 喝口水伸个懒腰'
               : `第 ${breakCyclePos}/4 轮 · 起来喝口水、远眺放松`
-        : catBubble?.text
+        : activeSkinMeta.hasCat && catBubble?.text
           ? catBubble.text
           : isFocusing
             ? activeTrip?.microGoal?.trim() ||
@@ -1078,7 +1078,7 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
               type="button"
               onClick={() => {
                 if (isBreaking) {
-                  handlePetCat();
+                  if (activeSkinMeta.hasCat) handlePetCat();
                 } else if (isFocusing) {
                   setShowExactClock((v) => !v);
                 } else {
@@ -1255,15 +1255,17 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
                   >
                     {settings.librarySilent ? <VolumeX size={13} /> : <Volume2 size={13} />}
                   </button>
-                  <button
-                    type="button"
-                    className="mini-icon-btn"
-                    onClick={handlePetCat}
-                    title="撸一撸猫长"
-                    aria-label="撸一撸猫长"
-                  >
-                    <Cat size={13} />
-                  </button>
+                  {activeSkinMeta.hasCat && (
+                    <button
+                      type="button"
+                      className="mini-icon-btn"
+                      onClick={handlePetCat}
+                      title="撸一撸猫长"
+                      aria-label="撸一撸猫长"
+                    >
+                      <Cat size={13} />
+                    </button>
+                  )}
                 </>
               )
             ) : (
@@ -2475,21 +2477,23 @@ export const StorybookDeskStage: React.FC<StorybookDeskStageProps> = ({
           </span>
         </button>
 
-        {/* 3. Companion Cat -> Pet & Personality Bubble */}
-        <button
-          type="button"
-          className="diegetic-hotspot"
-          style={{ left: '57.5%', top: '54%', width: '18.2%', height: '25.5%' }}
-          onClick={handlePetCat}
-          aria-label="撸一撸伴学猫猫"
-        >
-          <span className="hotspot-tag">
-            {settings.catPersonality === 'spicy' ? '毒舌猫长' : '治愈猫长'}
-          </span>
-        </button>
+        {/* 3. Companion Cat -> Pet & Personality Bubble (hidden on cat-free pure scenery & custom skins) */}
+        {activeSkinMeta.hasCat && (
+          <button
+            type="button"
+            className="diegetic-hotspot"
+            style={{ left: '57.5%', top: '54%', width: '18.2%', height: '25.5%' }}
+            onClick={handlePetCat}
+            aria-label="撸一撸伴学猫猫"
+          >
+            <span className="hotspot-tag">
+              {settings.catPersonality === 'spicy' ? '毒舌猫长' : '治愈猫长'}
+            </span>
+          </button>
+        )}
 
-        {/* Hand-drawn Paper Speech Bubble above the Calico Cat */}
-        {catBubble && (
+        {/* Hand-drawn Paper Speech Bubble above the Calico Cat (hidden on cat-free skins) */}
+        {activeSkinMeta.hasCat && catBubble && (
           <div
             className="paper-sheet-card anim-sheet-up"
             style={{

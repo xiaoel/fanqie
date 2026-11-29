@@ -15,6 +15,8 @@ const STORAGE_KEYS = {
   SEEDED: 'nighttrain_seeded_v1',
 };
 
+export const DEFAULT_FREE_SKIN_IDS = ['nighttrain-auto', 'cloud-flight', 'alpine-camp'];
+
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'paper',
   catPersonality: 'calm',
@@ -29,7 +31,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showOnlineCount: true,
   tags: DEFAULT_TAGS,
   activeSkinId: 'nighttrain-auto',
-  unlockedSkinIds: ['nighttrain-auto'],
+  unlockedSkinIds: [...DEFAULT_FREE_SKIN_IDS],
   unlockAllSkinsPreview: false,
   bonusFishCoins: 30,
   spentFishCoins: 0,
@@ -120,8 +122,13 @@ export function loadSettings(): AppSettings {
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
     const unlocked = Array.isArray(parsed.unlockedSkinIds)
-      ? Array.from(new Set(['nighttrain-auto', ...parsed.unlockedSkinIds.filter((s) => typeof s === 'string')]))
-      : DEFAULT_SETTINGS.unlockedSkinIds;
+      ? Array.from(
+          new Set([
+            ...DEFAULT_FREE_SKIN_IDS,
+            ...parsed.unlockedSkinIds.filter((s) => typeof s === 'string'),
+          ])
+        )
+      : [...DEFAULT_FREE_SKIN_IDS];
 
     return {
       ...DEFAULT_SETTINGS,
