@@ -10,7 +10,32 @@ permissions:
   contents: write
 
 jobs:
+  prepare-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure GitHub Release exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+            TAG="v${VERSION}"
+          fi
+          echo "Preparing release for tag: ${TAG}"
+          gh release view "${TAG}" >/dev/null 2>&1 || gh release create "${TAG}" \
+            --target "${{ github.sha }}" \
+            --title "NightTrain 夜行慢车 ${TAG}" \
+            --notes "见下方附件下载对应平台的 NightTrain 夜行慢车桌面端安装包（Windows / macOS Apple Silicon / macOS Intel）。"
+
   publish-tauri:
+    needs: prepare-release
     strategy:
       fail-fast: false
       matrix:
